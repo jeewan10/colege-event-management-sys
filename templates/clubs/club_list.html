@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="clubs-wrapper">
+    
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-5">
+        <div>
+            <h1 class="h2 fw-bold text-dark mb-1">Campus Clubs & Societies</h1>
+            <p class="text-muted mb-0">Explore student organizations or manage your current portfolios.</p>
+        </div>
+        {% if user.is_superuser %}
+            <a href="{% url 'club_create' %}" class="btn-custom btn-custom-primary">
+                <i class="bi bi-plus-circle-fill"></i> Create New Club
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Clubs Grid Layout -->
+    <div class="row g-4">
+        {% for club in clubs %}
+            <div class="col-md-6 col-lg-4">
+                <div class="club-card glass-card h-100 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="club-icon-avatar mb-3">
+                           <div class="d-flex align-items-center gap-3 mb-2">
+                                <div class="mb-3 mx-auto d-flex align-items-center justify-content-center bg-white rounded-circle shadow-xs"
+                                    style="width: 90px; height: 90px;">
+                                    {% if club.logo %}
+                                    <img src="{{ club.logo.url }}" alt="{{ club.name }} branding"
+                                        class="rounded-circle object-fit-cover w-100 h-100">
+                                    {% else %}
+                                    <!-- <i class="bi bi-shield-shaded text-primary fs-1"></i> -->
+                                    <img src="{% static 'img/khec_logo.png' %}" alt="{{ club.name }} branding"
+                                        class="rounded-circle object-fit-cover w-100 h-100">
+                                    {% endif %}
+                                </div>
+                           </div>
+                        </div>
+                       <h3 class="fw-bold mb-2 h4 text-dark">
+    {{ club.name }}
+</h3>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+
+    <span class="badge bg-success">
+        <i class="bi bi-people-fill me-1"></i>
+        {{ club.members.count }} Members
+    </span>
+
+    <span class="badge bg-primary">
+        <i class="bi bi-calendar-event me-1"></i>
+        {{ club.events.count }} Events
+    </span>
+
+    <span class="badge bg-warning text-dark">
+        Active
+    </span>
+
+</div>
+
+<p class="text-muted small-text mb-4">
+    {{ club.description|truncatewords:25 }}
+</p>
+                    </div>
+                    <div class="card-footer-info pt-3 border-top">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <small class="text-muted">
+            <i class="bi bi-person-badge-fill me-1"></i>
+
+            {{ club.admin.full_name|default:"Unassigned" }}
+        </small>
+
+        <small class="text-success fw-semibold">
+            ● Active
+        </small>
+
+    </div>
+
+    <a href="{% url 'club_detail' club.id %}"
+        class="btn-custom btn-custom-primary w-100">
+
+        View Club
+
+    </a>
+
+</div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center py-5">
+                <div class="display-1 text-muted mb-3"><i class="bi bi-folder2-open"></i></div>
+                <h4 class="text-muted">No clubs have been registered yet.</h4>
+                {% if user.is_superuser %}
+                    <p class="text-muted">Get started by creating the first club portal.</p>
+                    <a href="{% url 'club_create' %}" class="btn-custom btn-custom-primary mt-2">
+                        <i class="bi bi-plus-circle-fill"></i> Create Club
+                    </a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .clubs-wrapper {
+        max-width: 1200px;
+        margin: 10px auto;
+    }
+
+    .club-card {
+        background: rgba(255, 255, 255, 0.8) !important;
+        border: 1px solid rgba(255, 255, 255, 0.6) !important;
+        border-radius: var(--radius-md) !important;
+    }
+
+    .club-icon-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        background: var(--primary-light);
+        color: var(--primary);
+        border-radius: var(--radius-sm);
+        font-size: 1.25rem;
+    }
+
+    .card-footer-info {
+        border-top-color: rgba(0,0,0,0.06) !important;
+    }
+
+    .small-text {
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+</style>
+{% endblock %}

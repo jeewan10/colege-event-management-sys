@@ -1,0 +1,26 @@
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+    <h5 class="fw-bold mb-3">Event Timeline</h5>
+    <div class="timeline">
+        {% regroup all_events by start_time.date as date_list %}
+        {% for date_group in date_list %}
+        <div class="mb-3">
+            <div class="small text-muted mb-2">{{ date_group.grouper|date:"D, M d, Y" }}</div>
+            <ul class="list-group">
+                {% for ev in date_group.list %}
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="ms-2 me-auto">
+                        <div class="fw-semibold">{{ ev.title }}</div>
+                        <div class="small text-muted">{{ ev.start_time|time:"g:i A" }} · {{ ev.organizing_club.name }}</div>
+                    </div>
+                    <a href="{% url 'event_detail' ev.id %}" class="btn btn-sm btn-outline-primary">View</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .timeline .list-group-item { border: none; border-radius: 8px; }
+</style>

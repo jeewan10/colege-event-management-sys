@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-container d-flex justify-content-center align-items-center py-5">
+    <div class="auth-card glass-card p-5"
+        style="max-width: 520px; width: 100%; border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.6);">
+
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <div class="user-icon">
+                <i class="bi bi-person-plus-fill"></i>
+            </div>
+            <h2 class="fw-bold h3 text-dark mb-1">Create Account</h2>
+            <p class="subtitle mb-0">Join the student portal to access clubs and events</p>
+        </div>
+
+        <!-- Error Messages -->
+        {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+            <div class="alert-inline-error mb-2">
+                <i class="bi bi-exclamation-triangle-fill"></i> {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+
+            <!-- Full Name -->
+            <div class="form-group mb-3">
+                <label class="form-label">Full Name</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-person-fill input-icon"></i>
+                    <input type="text" name="full_name"
+                        value="{{ form.full_name.value|default:'' }}"
+                        class="custom-input {% if form.full_name.errors %}input-error{% endif %}"
+                        placeholder="John Doe" required>
+                </div>
+                {% if form.full_name.errors %}
+                <div class="field-error-msg">{{ form.full_name.errors.as_text|slice:"2:" }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Email -->
+            <div class="form-group mb-3">
+                <label class="form-label">Email Address</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-envelope-fill input-icon"></i>
+                    <input type="email" name="email"
+                        value="{{ form.email.value|default:'' }}"
+                        class="custom-input {% if form.email.errors %}input-error{% endif %}"
+                        placeholder="your.email@college.edu" required>
+                </div>
+                {% if form.email.errors %}
+                <div class="field-error-msg">{{ form.email.errors.as_text|slice:"2:" }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Department + Semester -->
+            <div class="row gx-2">
+                <div class="col-7 mb-3">
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-building-fill input-icon"></i>
+                            <select name="department"
+                                class="custom-input custom-select {% if form.department.errors %}input-error{% endif %}"
+                                required>
+                                <option value="" disabled
+                                    {% if not form.department.value %}selected{% endif %}>
+                                    — Select department —
+                                </option>
+                                {% for value, label in form.fields.department.choices %}
+                                {% if value %}
+                                <option value="{{ value }}"
+                                    {% if form.department.value == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% if form.department.errors %}
+                        <div class="field-error-msg">{{ form.department.errors.as_text|slice:"2:" }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-5 mb-3">
+                    <div class="form-group">
+                        <label class="form-label">Semester</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-mortarboard-fill input-icon"></i>
+                            <input type="number" name="semester"
+                                value="{{ form.semester.value|default:'' }}"
+                                class="custom-input {% if form.semester.errors %}input-error{% endif %}"
+                                placeholder="1" min="1" max="8" required>
+                        </div>
+                        {% if form.semester.errors %}
+                        <div class="field-error-msg">{{ form.semester.errors.as_text|slice:"2:" }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phone Number -->
+            <div class="form-group mb-4">
+                <label class="form-label">Phone Number</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-telephone-fill input-icon"></i>
+                    <input type="text" name="phone_number"
+                        value="{{ form.phone_number.value|default:'' }}"
+                        class="custom-input {% if form.phone_number.errors %}input-error{% endif %}"
+                        placeholder="+977..." required>
+                </div>
+                {% if form.phone_number.errors %}
+                <div class="field-error-msg">{{ form.phone_number.errors.as_text|slice:"2:" }}</div>
+                {% endif %}
+            </div>
+
+            <hr class="my-4 text-muted" style="opacity: 0.15;">
+
+            <!-- Password -->
+            <div class="form-group mb-3">
+                <label class="form-label text-primary">Password</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-key-fill input-icon"></i>
+                    <input type="password" name="password1"
+                        class="custom-input {% if form.password1.errors %}input-error{% endif %}"
+                        placeholder="Create a password" required>
+                    <button type="button" class="toggle-pw" onclick="togglePw('id_password1', this)">
+                        <i class="bi bi-eye-slash"></i>
+                    </button>
+                </div>
+                {% if form.password1.errors %}
+                <div class="field-error-msg">{{ form.password1.errors.as_text|slice:"2:" }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group mb-4">
+                <label class="form-label text-primary">Confirm Password</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-key-fill input-icon"></i>
+                    <input type="password" name="password2" id="id_password2"
+                        class="custom-input {% if form.password2.errors %}input-error{% endif %}"
+                        placeholder="Repeat password" required>
+                    <button type="button" class="toggle-pw" onclick="togglePw('id_password2', this)">
+                        <i class="bi bi-eye-slash"></i>
+                    </button>
+                </div>
+                {% if form.password2.errors %}
+                <div class="field-error-msg">{{ form.password2.errors.as_text|slice:"2:" }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="btn-custom btn-custom-secondary w-100 py-3 border-0">
+                <i class="bi bi-person-plus-fill me-1"></i> Register Account
+            </button>
+        </form>
+
+        <!-- Footer Links -->
+        <div class="text-center mt-4">
+            <p class="small text-muted mb-1">Already have an account?</p>
+            <a href="{% url 'login' %}" class="fw-bold text-decoration-none text-primary">Sign In Here</a>
+        </div>
+
+        <div class="text-center mt-3 pt-3 border-top" style="border-top-color: rgba(0,0,0,0.05) !important;">
+            <a href="{% url 'home' %}" class="text-muted small text-decoration-none">
+                <i class="bi bi-arrow-left me-1"></i> Back to Home
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .auth-container {
+        min-height: 85vh;
+    }
+
+    .user-icon {
+        font-size: 2.8rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 80px;
+        height: 80px;
+        background: var(--secondary-light);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        color: var(--secondary);
+        border-radius: 50%;
+        margin: 0 auto 15px auto;
+    }
+
+    .subtitle {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .form-group {
+        text-align: left;
+    }
+
+    label.form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    /* Input system */
+    .input-group-custom {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 14px;
+        color: var(--text-muted);
+        font-size: 1rem;
+        pointer-events: none;
+        transition: var(--transition);
+        z-index: 1;
+    }
+
+    .custom-input {
+        width: 100%;
+        padding: 12px 14px 12px 42px;
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        box-sizing: border-box;
+        font-size: 0.92rem;
+        background: rgba(255, 255, 255, 0.8);
+        color: var(--text-main);
+        transition: var(--transition);
+        font-family: inherit;
+        outline: none;
+    }
+
+    .custom-input:focus {
+        border-color: var(--secondary);
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+        background: var(--white);
+    }
+
+    .custom-input.input-error {
+        border-color: #ef4444;
+        background: #fff8f8;
+    }
+
+    .custom-input.input-error:focus {
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+    }
+
+    /* Select */
+    .custom-select {
+        appearance: none;
+        -webkit-appearance: none;
+        padding-left: 42px;
+        padding-right: 36px;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='%2394a3b8' d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+    }
+
+    .custom-select option[value=""] {
+        color: #94a3b8;
+    }
+
+    /* Password toggle */
+    .toggle-pw {
+        position: absolute;
+        right: 12px;
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 4px;
+        font-size: 0.95rem;
+        transition: color 0.2s;
+        z-index: 1;
+    }
+
+    .toggle-pw:hover {
+        color: var(--primary);
+    }
+
+    /* Field-level error */
+    .field-error-msg {
+        margin-top: 5px;
+        font-size: 0.78rem;
+        color: #ef4444;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* Top-level alert */
+    .alert-inline-error {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        padding: 11px 15px;
+        border-radius: var(--radius-sm);
+        font-size: 0.85rem;
+        border: 1px solid #fecaca;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .text-primary {
+        color: var(--primary) !important;
+    }
+</style>
+
+<script>
+    function togglePw(inputName, btn) {
+        // find the input sibling — locate by name since id may vary
+        const input = btn.closest('.input-group-custom').querySelector('input');
+        const icon  = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye-slash';
+        }
+    }
+</script>
+
+{% endblock %}

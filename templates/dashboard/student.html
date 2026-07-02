@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Welcome Dashboard Banner -->
+<div class="mb-4 border-bottom pb-3">
+    <h2 class="fw-bold text-dark tracking-tight">Student Dashboard Workspace</h2>
+    <p class="text-muted small mt-1 mb-0">Explore upcoming active events and registered organization chapters across
+        campus.</p>
+</div>
+
+<!-- Top Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-md-3">
+        <div class="card p-3 rounded-3 shadow-sm h-100">
+            <p class="text-uppercase text-muted small mb-1">Total Events</p>
+            <h4 class="mb-0">{{ total_events_count }}</h4>
+            <p class="small text-muted mb-0">Active & upcoming on campus</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card p-3 rounded-3 shadow-sm h-100">
+            <p class="text-uppercase text-muted small mb-1">Total Clubs</p>
+            <h4 class="mb-0">{{ total_clubs_count }}</h4>
+            <p class="small text-muted mb-0">Student organizations</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card p-3 rounded-3 shadow-sm h-100">
+            <p class="text-uppercase text-muted small mb-1">Your Registrations</p>
+            <h4 class="mb-0">{{ joined_count }}</h4>
+            <p class="small text-muted mb-0">Events you are registered for</p>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card p-3 rounded-3 shadow-sm h-100">
+            <p class="text-uppercase text-muted small mb-1">Quick Actions</p>
+            <a href="{% url 'event_list' %}" class="btn btn-sm btn-custom btn-custom-outline w-100 mb-1">Browse Events</a>
+            <a href="{% url 'club_list' %}" class="btn btn-sm btn-custom btn-custom-secondary w-100">Browse Clubs</a>
+        </div>
+    </div>
+</div>
+
+<div class="mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3">
+        <div>
+            <h4 class="fw-bold text-dark h5 mb-1"><i class="bi bi-list-task me-2 text-primary"></i>Action Menu</h4>
+            <p class="text-muted small mb-0">Navigate quickly between upcoming events, your registrations, and event history.</p>
+        </div>
+        <div class="btn-group" role="group" aria-label="student action menu">
+            <a href="#events-feed" class="btn btn-sm btn-outline-primary">Upcoming Events</a>
+            <a href="#registered-events" class="btn btn-sm btn-outline-primary">Going</a>
+            <a href="#event-history" class="btn btn-sm btn-outline-primary">History</a>
+        </div>
+    </div>
+</div>
+
+{# Insert event timeline include #}
+{% include 'dashboard/includes/event_timeline.html' %}
+
+<!-- Events Header Grid Block -->
+<div id="events-feed" class="mb-3"></div>
+<h4 class="fw-bold text-dark h5 mb-3"><i class="bi bi-calendar3 me-2 text-primary"></i>Active Campus Events Feed</h4>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
+    {% for event in all_events %}
+    <div class="col">
+        <div class="card h-100 bg-white border-0 p-4 shadow-sm d-flex flex-column transition-action rounded-3">
+            <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                <span
+                    class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-2 small-xs px-2.5 py-1 text-truncate"
+                    style="max-width: 70%;">
+                    {{ event.organizing_club.name }}
+                </span>
+                {% if event.id in joined_event_ids %}
+                <span
+                    class="badge bg-success-subtle text-success border border-success-subtle rounded-2 small-xs px-2.5 py-1 flex-shrink-0">Registered</span>
+                {% endif %}
+            </div>
+
+            <h5 class="fw-bold text-dark mb-2 mt-1 text-truncate">{{ event.title }}</h5>
+            <p class="text-secondary small mb-4 flex-grow-1 text-line-clamp">{{ event.description|truncatewords:18 }}
+            </p>
+
+            <div class="p-3 bg-light rounded-3 small text-muted border border-light-subtle mb-3">
+                <div class="mb-1 text-dark fw-semibold text-truncate">
+                    <i class="bi bi-geo-alt text-danger me-2"></i>{{ event.venue.name|default:'TBD' }}
+                </div>
+                <div><i class="bi bi-clock me-2 text-secondary"></i>{{event.start_time|date:"M d, g:iA"}}
+                </div>
+            </div>
+            <a href="{% url 'event_detail' event.id %}"
+                class="btn btn-sm btn-dark w-100 fw-bold py-2 mt-auto rounded-2">
+                View Seating Grid & Details
+            </a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5 text-muted border border-dashed rounded-3 bg-white small">
+            <i class="bi bi-inbox d-block fs-2 mb-2 text-secondary"></i>
+            No upcoming events found inside the catalog.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Your Registered Events -->
+<div id="registered-events" class="mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3 mb-3">
+        <div>
+            <h4 class="fw-bold text-dark h5 mb-1"><i class="bi bi-check2-square me-2 text-success"></i>Your Registered Events</h4>
+            <p class="text-muted small mb-0">Quick view of upcoming events you have joined.</p>
+        </div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill py-2 px-3">{{ joined_count }} active</span>
+    </div>
+    {% if joined_events %}
+    <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
+        {% for event in joined_events %}
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm p-4 rounded-3">
+                <h5 class="fw-semibold mb-2 text-dark">{{ event.title }}</h5>
+                <p class="text-muted small mb-3 text-line-clamp">{{ event.description|truncatewords:20 }}</p>
+                <div class="d-flex flex-column gap-2 small text-muted mb-3">
+                    <span><i class="bi bi-calendar-event me-1"></i>{{ event.start_time|date:"M d, g:i A" }} — {{ event.end_time|date:"M d, g:i A" }}</span>
+                    <span><i class="bi bi-building me-1"></i>{{ event.venue.name|default:"TBD" }}</span>
+                    <span><i class="bi bi-people-fill me-1"></i>{{ event.registered_count }} already joined</span>
+                </div>
+                <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary w-100">View details</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card p-4 border-0 shadow-sm rounded-3 mb-5">
+        <p class="mb-0 text-muted">You have not registered for any upcoming events yet. Browse the event catalog to join a session.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Event History -->
+<div id="event-history" class="mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3 mb-3">
+        <div>
+            <h4 class="fw-bold text-dark h5 mb-1"><i class="bi bi-clock-history me-2 text-warning"></i>Event History</h4>
+            <p class="text-muted small mb-0">Review past events you've attended or registered for.</p>
+        </div>
+        <span class="badge bg-warning-subtle text-warning rounded-pill py-2 px-3">{{ history_count }} past</span>
+    </div>
+    {% if past_events %}
+    <div class="row row-cols-1 row-cols-md-2 g-4 mb-5">
+        {% for event in past_events|slice:10 %}
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm p-4 rounded-3">
+                <h5 class="fw-semibold mb-2 text-dark">{{ event.title }}</h5>
+                <p class="text-muted small mb-3 text-line-clamp">{{ event.description|truncatewords:18 }}</p>
+                <div class="d-flex flex-column gap-2 small text-muted mb-3">
+                    <span><i class="bi bi-calendar-event me-1"></i>{{ event.start_time|date:"M d, g:i A" }} — {{ event.end_time|date:"M d, g:i A" }}</span>
+                    <span><i class="bi bi-building me-1"></i>{{ event.venue.name|default:"TBD" }}</span>
+                    <span><i class="bi bi-people-fill me-1"></i>{{ event.registered_count }} registered</span>
+                </div>
+                <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-secondary w-100">Review event</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% if history_count > 10 %}
+    <div class="text-center">
+        <span class="small text-muted">Showing your 10 most recent past events.</span>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card p-4 border-0 shadow-sm rounded-3 mb-5">
+        <p class="mb-0 text-muted">Your event history is empty. Register for events to build your participation record.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Registered Campus Clubs Grid Block -->
+<h4 class="fw-bold text-dark h5 mb-3"><i class="bi bi-people me-2 text-success"></i>Campus Clubs</h4>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for club in all_clubs %}
+    <div class="col">
+        <div class="card h-100 bg-white border-0 shadow-sm p-4 d-flex flex-column transition-action rounded-3">
+            <span
+                class="badge bg-light text-secondary border align-self-start small-xs mb-2 px-2 py-1 rounded-2">{{club.category}}</span>
+            <h5 class="fw-bold text-dark mb-2 text-truncate">{{ club.name }}</h5>
+            <p class="text-muted small mb-4 flex-grow-1 text-line-clamp">{{ club.description|truncatewords:20 }}</p>
+
+            <div class="border-top pt-3 mt-auto small text-muted d-flex align-items-center justify-content-between">
+                <span class="text-truncate"><i class="bi bi-envelope me-1"></i> {{ club.contact_email }}</span>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5 text-muted border border-dashed rounded-3 bg-white small">
+            <i class="bi bi-building-exclamation d-block fs-2 mb-2 text-secondary"></i>
+            No campus club chapters have been initialized yet.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .transition-action {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .transition-action:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    .small-xs {
+        font-size: 0.72rem;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+
+    .text-line-clamp {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+</style>
+{% endblock %}

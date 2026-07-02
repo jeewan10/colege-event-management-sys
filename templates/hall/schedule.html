@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="schedule-wrapper">
+    
+    <!-- Title & Navigation/Filter Block -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-4 mb-5">
+        <div>
+            <h1 class="h2 fw-bold text-dark mb-1">Hall Reservation Timeline</h1>
+            <p class="text-muted mb-0">Check active allocations, seating capacities, and room availability.</p>
+        </div>
+        
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <form method="GET" class="m-0">
+                <div class="input-group-custom">
+                    <i class="bi bi-calendar-check input-icon"></i>
+                    <input type="date" name="date" value="{{ today_str }}" class="custom-input py-2" onchange="this.form.submit()" style="padding-left: 42px; width: 180px;">
+                </div>
+            </form>
+            {% if user.is_club_admin or user.is_superuser %}
+                <a href="{% url 'request_booking' %}" class="btn-custom btn-custom-primary py-2 px-4 border-0">
+                    <i class="bi bi-key-fill"></i> Request Hall Allocation
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Active Timetable Section -->
+    <div class="glass-card p-4">
+        <div class="d-flex align-items-center gap-2 mb-4">
+            <span class="fs-4">📅</span>
+            <div>
+                <h3 class="fw-bold h5 text-dark mb-0">Schedule Matrix for {{ target_date|date:"F d, Y" }}</h3>
+                <p class="text-muted small mb-0">System allocations and bookings scheduled for today.</p>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="border-0 bg-transparent text-muted fw-semibold small py-3" style="width: 280px; letter-spacing: 0.5px; text-transform: uppercase;">Venue & Infrastructure</th>
+                        <th class="border-0 bg-transparent text-muted fw-semibold small py-3" style="letter-spacing: 0.5px; text-transform: uppercase;">Active Scheduled Bookings (For Today)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for hall in halls %}
+                        <tr class="align-middle border-bottom border-light">
+                            <td class="py-4 bg-transparent border-0">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="venue-avatar">
+                                        <i class="bi bi-building"></i>
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'hall_detail' hall.slug %}" class="fw-bold text-dark text-decoration-none hover-primary-link d-block h6 mb-1">
+                                            {{ hall.name }} <i class="bi bi-arrow-up-right-short small text-muted"></i>
+                                        </a>
+                                        <span class="badge bg-primary-light text-primary rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.72rem;">
+                                            <i class="bi bi-people-fill me-0.5"></i> {{ hall.capacity }} Seats
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 bg-transparent border-0">
+                                <div class="d-flex flex-column gap-3">
+                                    {% for booking in hall.todays_slots %}
+                                        <div class="booking-strip glass-card p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                                            <div>
+                                                <strong class="text-dark d-block mb-1">{{ booking.event_title }}</strong>
+                                                <div class="d-flex flex-wrap gap-2 text-muted small align-items-center">
+                                                    <span><i class="bi bi-person-workspace me-0.5"></i> Organized by: <strong>{{ booking.club_admin.full_name }}</strong></span>
+                                                    <span class="text-muted opacity-50">|</span>
+                                                    <span class="badge bg-light text-secondary border border-light-subtle rounded-1 fw-semibold text-uppercase" style="font-size: 0.7rem;">{{ booking.event_type }}</span>
+                                                </div>
+                                            </div>
+                                            <div class="booking-time-badge bg-primary text-white px-3 py-1.5 rounded-pill fw-bold text-center" style="font-size: 0.82rem; min-width: 160px; box-shadow: var(--shadow-sm);">
+                                                <i class="bi bi-clock-fill me-1"></i> {{ booking.start_time|date:"g:i A" }} - {{ booking.end_time|date:"g:i A" }}
+                                            </div>
+                                        </div>
+                                    {% empty %}
+                                        <div class="available-badge d-inline-flex align-items-center gap-2 px-3 py-2 bg-success-light text-success rounded-pill border border-success-subtle shadow-sm" style="font-size: 0.85rem; font-weight: 600; max-width: max-content;">
+                                            <span class="pulse-indicator"></span>
+                                            <span>Available all day</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center py-5">
+                                <div class="display-1 text-muted mb-2"><i class="bi bi-folder-x"></i></div>
+                                <p class="text-muted mb-0">No auditoriums or seminar halls configured yet.</p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .schedule-wrapper {
+        max-width: 1100px;
+        margin: 10px auto;
+    }
+
+    .venue-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        background: var(--primary-light);
+        color: var(--primary);
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+
+    .booking-strip {
+        background: rgba(255, 255, 255, 0.7) !important;
+        border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        border-radius: var(--radius-sm) !important;
+        border-left: 4px solid var(--primary) !important;
+    }
+
+    .hover-primary-link {
+        transition: var(--transition);
+    }
+    .hover-primary-link:hover {
+        color: var(--primary) !important;
+    }
+
+    /* Pulse animation for available halls */
+    .pulse-indicator {
+        width: 8px;
+        height: 8px;
+        background: var(--secondary);
+        border-radius: 50%;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        }
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+        }
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        }
+    }
+</style>
+{% endblock %}

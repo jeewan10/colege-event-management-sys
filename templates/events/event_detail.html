@@ -1,0 +1,970 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="event-detail-wrapper">
+
+    <!-- Navigation Back Link -->
+    <div class="mb-4">
+        <a href="{% url 'event_list' %}"
+            class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1 hover-primary">
+            <i class="bi bi-arrow-left"></i> Back to Events Timeline
+        </a>
+    </div>
+
+    <!-- Event Banner / Hero Card -->
+    <div class="event-hero-card glass-card p-5 mb-5 position-relative overflow-hidden">
+        <div class="card-accent accent-indigo"></div>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-4 position-relative z-1">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    {% now "U" as current_time %}
+
+{% if event.start_time|date:"U" > current_time %}
+<span class="badge bg-warning text-dark px-3 py-1 rounded-pill">
+    Upcoming
+</span>
+
+{% elif event.end_time|date:"U" < current_time %}
+<span class="badge bg-secondary px-3 py-1 rounded-pill">
+    Completed
+</span>
+
+{% else %}
+<span class="badge bg-success px-3 py-1 rounded-pill">
+    Live Now
+</span>
+{% endif %}
+                    <span class="text-muted small">• Organized by {{ event.organizing_club.name }}</span>
+                </div>
+                <h1 class="display-6 fw-bold mb-3 text-dark">{{ event.title }}</h1>
+
+                <div class="d-flex flex-wrap gap-4 text-muted small">
+                    <span>
+                        <i class="bi bi-calendar3 text-primary me-1"></i>
+                        <strong>Start:</strong> {{ event.start_time|date:"F j, Y, g:i a" }}
+                    </span>
+                    <span>
+                        <i class="bi bi-calendar3-range text-primary me-1"></i>
+                        <strong>End:</strong> {{ event.end_time|date:"F j, Y, g:i a" }}
+                    </span>
+                    <span>
+                        <i class="bi bi-building-fill text-primary me-1"></i>
+                        <strong>Venue:</strong> {{ event.venue.name }}
+                    </span>
+                    <span>
+                        <i class="bi bi-wallet2 text-primary me-1"></i>
+                        <strong>Fee:</strong> {% if event.fee > 0 %}NPR {{ event.fee }}{% else %}Free{% endif %}
+                    </span>
+                    <span class="d-flex align-items-center gap-1">
+                        <i class="bi bi-people-fill text-primary" style="font-size: 0.85rem;"></i>
+                        <span>Total Seats: <strong>{{ event.venue.capacity|default:'Unlimited' }}</strong></span>
+                    </span>
+                </div>
+            </div>
+
+            {% if user.is_authenticated and not user.is_club_admin and not user.is_superuser %}
+            <div class="d-flex gap-2 flex-column flex-sm-row align-items-start align-items-sm-center">
+                <form action="{% url 'event_toggle_attendance' event.id %}" method="post" class="m-0">
+                    {% csrf_token %}
+                    {% if user in event.attendees.all %}
+                    <button type="submit" class="btn-custom btn-custom-danger border-0">
+                        <i class="bi bi-calendar-minus-fill"></i> Unregister Event
+                    </button>
+                    {% else %}
+                        {% if event.venue and event.capacity_left <= 0 %}
+                        <button type="button" class="btn-custom btn-custom-outline border border-light-subtle text-muted" disabled style="opacity: 0.65;">
+                            <i class="bi bi-slash-circle-fill"></i> Event Full
+                        </button>
+                        {% else %}
+                        <button type="submit" class="btn-custom btn-custom-secondary border-0">
+                            <i class="bi bi-calendar-plus-fill"></i> Register Event
+                        </button>
+                        {% endif %}
+                    {% endif %}
+                </form>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if event.requires_payment %}
+                        {% if payment and payment.is_verified %}
+                        <span class="btn btn-sm btn-success rounded-pill px-3 py-2">
+                            <i class="bi bi-check-circle-fill"></i> Paid (NPR {{ event.fee }})
+                        </span>
+                        {% else %}
+                        <a href="{% url 'event_pay' event.id %}" class="btn-custom btn-custom-primary border-0">
+                            <i class="bi bi-cash-stack"></i> Pay NPR {{ event.fee }}
+                        </a>
+                        {% endif %}
+                    {% endif %}
+
+                    <a href="{% url 'event_toggle_notification' event.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2">
+                        {% if is_subscribed %}
+                        <i class="bi bi-bell-slash-fill"></i> Disable Reminder
+                        {% else %}
+                        <i class="bi bi-bell-fill"></i> Get Email Reminder
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if user.is_authenticated and user.is_club_admin and event.created_by == user %}
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'event_edit' event.id %}" class="btn btn-sm btn-outline-primary fw-semibold px-3">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Event
+                </a>
+                <a href="{% url 'export_attendees_csv' event.id %}" class="btn btn-sm btn-outline-secondary fw-semibold px-3">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+      <hr class="my-4" style="opacity: 0.1;">
+
+<h5 class="fw-bold text-dark mb-2">
+    Event Highlights & Overview
+</h5>
+
+<p class="text-secondary mb-4 leading-relaxed">
+    {{ event.description }}
+</p>
+
+<div class="row mt-4">
+
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center">
+            <i class="bi bi-calendar-week display-6 text-primary"></i>
+
+            <h6 class="mt-2">
+                Category
+            </h6>
+
+            <p class="text-muted mb-0">
+                College Event
+            </p>
+
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center">
+
+            <i class="bi bi-clock-history display-6 text-success"></i>
+
+            <h6 class="mt-2">
+                Duration
+            </h6>
+
+            <p id="durationCard" class="text-muted mb-0">
+                Calculating...
+            </p>
+
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-card p-3 text-center">
+
+            <i class="bi bi-people-fill display-6 text-warning"></i>
+
+            <h6 class="mt-2">
+                Registered
+            </h6>
+
+            <p class="text-muted mb-0">
+                {{ event.attendees.count }} Students
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+</div>
+
+    <!-- ============================================================ -->
+    <!-- CLUB ADMIN MANAGEMENT PANEL — only visible to club admins    -->
+    <!-- ============================================================ -->
+    {% if user.is_authenticated and user.is_club_admin and event.created_by == user %}
+    <div class="admin-panel mb-5">
+
+        <!-- Admin Panel Header -->
+        <div class="admin-panel-header d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="admin-badge"><i class="bi bi-shield-lock-fill"></i> Club Admin View</span>
+                <span class="text-muted small">Full event management controls</span>
+            </div>
+            <small class="text-muted">Event ID #{{ event.id }}</small>
+        </div>
+
+        <!-- KPI Stats Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-primary">
+                    <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+                    <div class="kpi-value">{{ event.attendees.count }}</div>
+                    <div class="kpi-label">Registered</div>
+                    <div class="kpi-sub">of {{ event.venue.capacity|default:'∞' }} seats</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-success">
+                    <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div class="kpi-value">
+                        {% if event.venue.capacity %}
+                            {% widthratio event.attendees.count event.venue.capacity 100 %}%
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                    <div class="kpi-label">Fill Rate</div>
+                    <div class="kpi-sub">capacity utilisation</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-warning">
+                    <div class="kpi-icon"><i class="bi bi-chair"></i></div>
+                    <div class="kpi-value">{{ event.capacity_left|default:'∞' }}</div>
+                    <div class="kpi-label">Seats Left</div>
+                    <div class="kpi-sub">still available</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="kpi-card kpi-info">
+                    <div class="kpi-icon"><i class="bi bi-clock-history"></i></div>
+                    <div class="kpi-value" id="days-until">—</div>
+                    <div class="kpi-label">Days Until</div>
+                    <div class="kpi-sub">event start</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fill Rate Progress Bar -->
+        {% if event.venue.capacity %}
+        <div class="glass-card p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-semibold text-dark">Venue Fill Rate</span>
+                <span class="small text-muted">{{ event.attendees.count }} / {{ event.venue.capacity }} seats</span>
+            </div>
+            <div class="fill-track">
+                <div class="fill-bar"
+                    style="width: {% widthratio event.attendees.count event.venue.capacity 100 %}%"
+                    data-pct="{% widthratio event.attendees.count event.venue.capacity 100 %}">
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">0%</small>
+                <small class="text-muted">50%</small>
+                <small class="text-muted">100%</small>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Attendee Management Table -->
+        <div class="glass-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-table text-primary"></i> Registered Attendees
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">{{ event.attendees.count }}</span>
+                </h5>
+                <div class="d-flex gap-2 align-items-center">
+                    <div class="attendee-search-wrap">
+                        <i class="bi bi-search attendee-search-icon"></i>
+                        <input type="text" id="attendeeSearch" class="attendee-search-input" placeholder="Search by name...">
+                    </div>
+                </div>
+            </div>
+
+            {% if event.attendees.all %}
+            <div class="table-responsive">
+                <table class="attendee-table w-100" id="attendeeTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attendee in event.attendees.all %}
+                        <tr class="attendee-row">
+                            <td class="text-muted small">{{ forloop.counter }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="attendee-avatar">{{ attendee.full_name|default:attendee.username|first|upper }}</div>
+                                    <span class="fw-semibold text-dark small">{{ attendee.full_name|default:attendee.username }}</span>
+                                </div>
+                            </td>
+                            <td class="text-muted small">@{{ attendee.username }}</td>
+                            <td class="text-muted small">{{ attendee.email|default:"—" }}</td>
+                            <td>
+                                <span class="status-pill status-confirmed">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Confirmed
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination controls -->
+            <div class="d-flex align-items-center justify-content-between mt-3 pt-3 border-top">
+                <small class="text-muted" id="tableCounter">
+                    Showing all {{ event.attendees.count }} attendees
+                </small>
+                <div class="d-flex gap-2" id="paginationControls">
+                    <!-- JS-driven pagination inserted here -->
+                </div>
+            </div>
+
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-people d-block fs-3 mb-2 text-secondary"></i>
+                <p class="mb-0 small">No attendees registered yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="row g-3 mb-4">
+
+    <!-- Department Breakdown -->
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-diagram-3 text-primary"></i> By Department
+            </h6>
+            {% for row in dept_breakdown %}
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-dark">{{ row.department|default:"Unassigned" }}</span>
+                    <span class="small text-muted">{{ row.count }}</span>
+                </div>
+                <div class="fill-track">
+                    <div class="fill-bar"
+                        style="width: {% widthratio row.count event.attendees.count 100 %}%;
+                               background: linear-gradient(90deg, #4f46e5, #7c3aed);">
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No data available.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Semester Breakdown -->
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-mortarboard text-primary"></i> By Semester
+            </h6>
+            {% for row in semester_breakdown %}
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-dark">Semester {{ row.semester|default:"—" }}</span>
+                    <span class="small text-muted">{{ row.count }}</span>
+                </div>
+                <div class="fill-track">
+                    <div class="fill-bar"
+                        style="width: {% widthratio row.count event.attendees.count 100 %}%;
+                               background: linear-gradient(90deg, #0ea5e9, #6366f1);">
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No data available.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+        <!-- Event Meta & Logistics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-info-circle text-primary"></i> Event Logistics
+                    </h6>
+                    <dl class="meta-list mb-0">
+                        <dt>Created By</dt>
+                        <dd>{{ event.created_by.full_name|default:event.created_by.username }}</dd>
+                        <dt>Created On</dt>
+                        <dd>{{ event.created_at|date:"M j, Y — g:i a"|default:"—" }}</dd>
+                        <dt>Duration</dt>
+                        <dd id="eventDuration">—</dd>
+                        <dt>Venue</dt>
+                        <dd>{{ event.venue.name|default:"Online" }}</dd>
+                        <dt>Venue Capacity</dt>
+                        <dd>{{ event.venue.capacity|default:"Unlimited" }} seats</dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-bar-chart-line text-primary"></i> Registration Snapshot
+                    </h6>
+                    <div class="snapshot-grid">
+                        <div class="snapshot-item">
+                            <span class="snapshot-num text-primary">{{ event.attendees.count }}</span>
+                            <span class="snapshot-lbl">Total Registrations</span>
+                        </div>
+                        <div class="snapshot-item">
+                            <span class="snapshot-num text-success">{{ event.capacity_left|default:'∞' }}</span>
+                            <span class="snapshot-lbl">Remaining Slots</span>
+                        </div>
+                        <div class="snapshot-item">
+                            <span class="snapshot-num text-warning" id="snapDays">—</span>
+                            <span class="snapshot-lbl">Days to Event</span>
+                        </div>
+                        <div class="snapshot-item">
+                            <span class="snapshot-num text-danger" id="snapHours">—</span>
+                            <span class="snapshot-lbl">Hours to Event</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- END ADMIN PANEL -->
+
+    {% else %}
+
+    <!-- Public Detail Breakdown Grid (visible to all) -->
+    <div class="row g-4">
+        <!-- Attendee Roster (public pill view) -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 h-100">
+                <h3 class="fw-bold text-dark mb-4 h5 d-flex align-items-center gap-2">
+                    <i class="bi bi-people-fill text-primary"></i> Attendee Roster ({{ event.attendees.count }})
+                </h3>
+
+                {% if event.attendees.all %}
+                <div class="attendee-list-grid">
+                    {% for attendee in event.attendees.all %}
+                    <div class="attendee-pill d-inline-flex align-items-center gap-2 px-3 py-2 bg-light rounded-pill border border-light-subtle">
+                        <span class="avatar-circle">🎓</span>
+                        <span class="small fw-semibold text-dark">{{ attendee.full_name|default:attendee.username }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="display-3 text-muted mb-2"><i class="bi bi-people"></i></div>
+                    <p class="text-muted mb-0">No students registered yet. Be the first to secure a slot!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Sidebar Host Details -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100">
+                <h3 class="fw-bold text-dark mb-4 h5 d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock-fill text-primary"></i> Organizer Matrix
+                </h3>
+
+                <div class="mb-4">
+                    <span class="small text-muted d-block mb-1">Host Club</span>
+                    <a href="{% url 'club_detail' event.organizing_club.id %}"
+                        class="fw-bold text-primary text-decoration-none">
+                        {{ event.organizing_club.name }} <i class="bi bi-arrow-right-short"></i>
+                    </a>
+                </div>
+
+                <div class="mb-4">
+                    <span class="small text-muted d-block mb-1">Created By</span>
+                    <strong class="text-dark small">{{ event.created_by.full_name|default:event.created_by.username }}</strong>
+                </div>
+
+                <div>
+                    <span class="small text-muted d-block mb-1">Venue Assignment</span>
+                    {% if event.venue %}
+                    <strong class="text-dark small d-block mb-2">{{ event.venue.name }}</strong>
+                    <div class="d-flex flex-column gap-1 small text-muted">
+                        <span class="d-flex align-items-center gap-1">
+                            <i class="bi bi-people-fill text-primary" style="font-size: 0.85rem;"></i>
+                            <span>Total Seats: <strong>{{ event.venue.capacity }}</strong></span>
+                        </span>
+                    </div>
+                    {% else %}
+                    <span class="text-danger small fst-italic">Online</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Venue Seating Layout -->
+    {% if event.venue and seats_dataset %}
+    <div class="row g-4 mt-1">
+        <div class="col-12">
+            <div class="glass-card p-4">
+                <div class="text-center mb-4">
+                    <h5 class="fw-bold text-dark mb-1 h6">
+                        <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>{{ event.venue.name }}
+                    </h5>
+                    <p class="text-muted small mb-3">{{ occupied_count }} of {{ event.venue.capacity }} seats occupied by registered attendees</p>
+                    <div class="venue-stage-line mx-auto mb-2"></div>
+                    <small class="text-muted text-center d-block" style="font-size: 0.68rem; letter-spacing: 2px; font-weight: 700; text-transform: uppercase;">FRONT / STAGE</small>
+                </div>
+
+                <div class="seating-container p-4 rounded-3 bg-light-subtle border border-light-subtle my-2">
+                    <div class="venue-seating-grid" style="grid-template-columns: repeat({{ columns_count }}, 1fr);">
+                        {% for seat in seats_dataset %}
+                        {% if seat.is_occupied %}
+                        <div class="seat-node seat-occupied shadow-xs" title="Seat #{{ seat.number }} — Occupied">
+                            <span class="seat-number">{{ seat.number }}</span>
+                        </div>
+                        {% else %}
+                        <div class="seat-node seat-available shadow-xs" title="Seat #{{ seat.number }} — Available">
+                            <span class="seat-number">{{ seat.number }}</span>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Occupancy Stats Bar -->
+                <div class="row g-3 mt-3 mb-2">
+                    <div class="col-4">
+                        <div class="p-2 bg-light border border-light-subtle rounded-3 text-center">
+                            <span class="fw-bold text-dark d-block">{{ event.venue.capacity }}</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Total Seats</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded-3 text-center" style="background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.2) !important;">
+                            <span class="fw-bold d-block" style="color: #ef4444;">{{ occupied_count }}</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Occupied</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded-3 text-center" style="background: rgba(16,185,129,0.06); border-color: rgba(16,185,129,0.2) !important;">
+                            <span class="fw-bold d-block" style="color: #10b981;">{{ event.capacity_left }}</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Available</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="d-flex flex-wrap justify-content-center gap-4 mt-3 pt-3 border-top text-secondary small">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="seat-legend-box seat-legend-available"></span>
+                        <span class="fw-semibold text-muted">Available</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="seat-legend-box seat-legend-occupied"></span>
+                        <span class="fw-semibold text-muted">Occupied</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div><!-- /event-detail-wrapper -->
+
+    {% endif %}
+
+
+
+<!-- Hidden data island for JS -->
+<div id="event-meta"
+    data-start="{{ event.start_time|date:'c' }}"
+    data-end="{{ event.end_time|date:'c' }}"
+    style="display:none;">
+</div>
+
+<!-- Hidden attendee data for CSV export -->
+<script id="attendeeData" type="application/json">
+[{% for attendee in event.attendees.all %}
+  {"index": {{ forloop.counter }}, "name": "{{ attendee.full_name|default:attendee.username|escapejs }}", "username": "{{ attendee.username|escapejs }}", "email": "{{ attendee.email|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}
+{% endfor %}]
+</script>
+
+
+<style>
+/* ─── Layout ─────────────────────────────────────────── */
+.event-detail-wrapper { max-width: 1000px; margin: 10px auto; }
+
+.event-hero-card{
+    background:
+    linear-gradient(
+        135deg,
+        rgba(255,255,255,.92),
+        rgba(245,247,255,.92)
+    ) !important;
+
+    backdrop-filter: blur(14px);
+
+    border:1px solid rgba(255,255,255,.7);
+
+    box-shadow:
+    0 12px 40px rgba(0,0,0,.08);
+
+    overflow:hidden;
+}
+.card-accent { position: absolute; top: 0; left: 0; right: 0; height: 5px; }
+.accent-indigo { background: var(--primary); }
+.leading-relaxed { line-height: 1.6; }
+.hover-primary { transition: var(--transition); }
+.hover-primary:hover { color: var(--primary) !important; }
+
+/* ─── Admin Panel ─────────────────────────────────────── */
+.admin-panel-header { border-bottom: 1px dashed rgba(79,70,229,0.2); padding-bottom: 0.75rem; }
+
+.admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(79,70,229,0.08);
+    color: #4f46e5;
+    border: 1px solid rgba(79,70,229,0.2);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+/* ─── KPI Cards ──────────────────────────────────────── */
+.kpi-card {
+    border-radius: 14px;
+    padding: 1.1rem 1rem;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.07);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+    opacity:0;
+
+transform:translateY(25px);
+
+animation:kpiFade .6s forwards;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.09); }
+.kpi-icon {
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+}
+.kpi-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 2px;
+}
+.kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.65; }
+.kpi-sub   { font-size: 0.68rem; opacity: 0.45; margin-top: 2px; }
+
+.kpi-primary .kpi-icon, .kpi-primary .kpi-value { color: #4f46e5; }
+.kpi-success .kpi-icon, .kpi-success .kpi-value { color: #10b981; }
+.kpi-warning .kpi-icon, .kpi-warning .kpi-value { color: #f59e0b; }
+.kpi-info   .kpi-icon, .kpi-info   .kpi-value   { color: #0ea5e9; }
+
+.kpi-primary::before { content:''; position:absolute; inset:0; background:rgba(79,70,229,0.04); pointer-events:none; }
+.kpi-success::before { content:''; position:absolute; inset:0; background:rgba(16,185,129,0.04); pointer-events:none; }
+.kpi-warning::before { content:''; position:absolute; inset:0; background:rgba(245,158,11,0.04); pointer-events:none; }
+.kpi-info::before    { content:''; position:absolute; inset:0; background:rgba(14,165,233,0.04); pointer-events:none; }
+
+/* ─── Fill Bar ───────────────────────────────────────── */
+.fill-track {
+    height: 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+.fill-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4f46e5, #7c3aed);
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+    min-width: 2px;
+}
+
+/* ─── Attendee Table ─────────────────────────────────── */
+.attendee-search-wrap { position: relative; }
+.attendee-search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+.attendee-search-input {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 12px 6px 30px;
+    font-size: 0.82rem;
+    outline: none;
+    background: #f8fafc;
+    transition: border-color 0.2s;
+    width: 200px;
+}
+.attendee-search-input:focus { border-color: #4f46e5; background: #fff; }
+
+.attendee-table {
+    border-collapse: collapse;
+    font-size: 0.84rem;
+}
+.attendee-table thead th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    border-bottom: 1px solid #f1f5f9;
+}
+.attendee-table tbody .attendee-row td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f8fafc;
+    vertical-align: middle;
+    transition: background 0.15s;
+}
+.attendee-table tbody .attendee-row:hover td { background: #f8fafc; }
+.attendee-table tbody .attendee-row:last-child td { border-bottom: none; }
+
+.attendee-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+    color: #4f46e5;
+    font-weight: 800;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.status-confirmed {
+    background: rgba(16,185,129,0.1);
+    color: #059669;
+    border: 1px solid rgba(16,185,129,0.2);
+}
+
+/* ─── Pagination ─────────────────────────────────────── */
+.page-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    color: #64748b;
+}
+.page-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+.page-btn.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+
+/* ─── Meta DL ────────────────────────────────────────── */
+.meta-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+.meta-list dt { font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; }
+.meta-list dd { margin: 0; font-size: 0.84rem; font-weight: 600; color: #1e293b; display: flex; align-items: center; }
+
+/* ─── Snapshot Grid ──────────────────────────────────── */
+.snapshot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.snapshot-item { display: flex; flex-direction: column; align-items: center; padding: 14px 8px; border-radius: 10px; background: #f8fafc; border: 1px solid #f1f5f9; text-align: center; }
+.snapshot-num { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.snapshot-lbl { font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+/* ─── Attendee Pills (public) ─────────────────────────── */
+.attendee-list-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.attendee-pill { transition: var(--transition); }
+.attendee-pill:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); border-color: rgba(79,70,229,0.2) !important; }
+.avatar-circle { font-size: 0.95rem; }
+
+/* ─── Seating Grid ───────────────────────────────────── */
+.venue-stage-line { height: 4px; width: 50%; background: var(--primary); border-radius: 4px; box-shadow: 0 1px 6px rgba(79,70,229,0.2); }
+.venue-seating-grid { display: grid; gap: 6px; justify-content: center; max-width: 100%; margin: 0 auto; }
+.seat-node { aspect-ratio: 1/1; width: 100%; max-width: 28px; min-width: 14px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; transition: all 0.2s ease; }
+.seat-number { font-size: 0.48rem; font-weight: 700; line-height: 1; opacity: 0.6; pointer-events: none; }
+.seat-available { background: #f1f5f9; border: 1px solid #cbd5e1; color: #94a3b8; }
+.seat-available:hover { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.25); box-shadow: 0 0 8px rgba(79,70,229,0.4); cursor: pointer; }
+.seat-available:hover .seat-number { opacity: 1; }
+.seat-occupied { background: #fecaca; border: 1px solid #f87171; color: #dc2626; animation: seatPulseEvent 2.5s ease-in-out infinite; }
+.seat-occupied:hover { background: #ef4444; border-color: #dc2626; color: #fff; transform: scale(1.25); box-shadow: 0 0 10px rgba(239,68,68,0.5); cursor: not-allowed; animation: none; }
+.seat-occupied:hover .seat-number { opacity: 1; }
+@keyframes seatPulseEvent { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } 50% { box-shadow: 0 0 0 2px rgba(239,68,68,0.12); } }
+.seat-legend-box { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.seat-legend-available { background: #f1f5f9; border: 1px solid #cbd5e1; }
+.seat-legend-occupied  { background: #fecaca; border: 1px solid #f87171; }
+.border-dashed { border-style: dashed !important; }
+@keyframes kpiFade{
+
+from{
+
+opacity:0;
+
+transform:translateY(25px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:translateY(0);
+
+}
+
+}
+</style>
+
+<script>
+(function () {
+    /* ── Countdown / duration helpers ── */
+    const meta = document.getElementById('event-meta');
+
+    if (meta) {
+        const start = new Date(meta.dataset.start);
+        const end = new Date(meta.dataset.end);
+        const now = new Date();
+
+<<<<<<< HEAD
+        const durMs = end - start;
+        const durH = Math.floor(durMs / 36e5);
+        const durM = Math.round((durMs % 36e5) / 6e4);
+        const durEl = document.getElementById('eventDuration');
+=======
+        // Duration
+        const durMs  = end - start;
+        const durH   = Math.floor(durMs / 36e5);
+        const durM   = Math.round((durMs % 36e5) / 6e4);
+        const durEl  = document.getElementById('eventDuration');
+        const durationCard =
+document.getElementById("durationCard");
+
+if(durationCard){
+    durationCard.textContent =
+    durH + "h " + durM + "m";
+}
+        if (durEl) durEl.textContent = durH + 'h ' + durM + 'm';
+>>>>>>> f1203a2 (Update project)
+
+        if (durEl) {
+            durEl.textContent = durH + 'h ' + durM + 'm';
+        }
+
+        const diffMs = start - now;
+        const daysUntil = Math.max(0, Math.floor(diffMs / 864e5));
+        const hoursUntil = Math.max(0, Math.floor((diffMs % 864e5) / 36e5));
+
+        let status;
+        if (now > end) {
+            status = 'Completed';
+        } else if (now >= start) {
+            status = 'Live';
+        }
+
+        ['days-until', 'snapDays'].forEach(id => {
+            const el = document.getElementById(id);
+
+            if (el) {
+                el.textContent = status || daysUntil;
+            }
+        });
+
+        const snapH = document.getElementById('snapHours');
+
+        if (snapH) {
+            snapH.textContent = status ? '—' : hoursUntil;
+        }
+    }
+
+    /* ── Table search + pagination ── */
+    const searchInput = document.getElementById('attendeeSearch');
+    const table       = document.getElementById('attendeeTable');
+    if (!table || !searchInput) return;
+
+    const ROWS_PER_PAGE = 10;
+    const rows   = Array.from(table.querySelectorAll('tbody .attendee-row'));
+    const counter = document.getElementById('tableCounter');
+    const pgCtrl  = document.getElementById('paginationControls');
+    let currentPage = 1;
+    let filtered = rows;
+
+    function renderPage() {
+        const start = (currentPage - 1) * ROWS_PER_PAGE;
+        const end   = start + ROWS_PER_PAGE;
+        rows.forEach(r => r.style.display = 'none');
+        filtered.slice(start, end).forEach(r => r.style.display = '');
+
+        const total = filtered.length;
+        const pages = Math.ceil(total / ROWS_PER_PAGE);
+
+        if (counter) {
+            const showing = Math.min(end, total);
+            counter.textContent = total === 0
+                ? 'No results'
+                : 'Showing ' + (start + 1) + '–' + showing + ' of ' + total;
+        }
+
+        if (pgCtrl) {
+            pgCtrl.innerHTML = '';
+            if (pages <= 1) return;
+            for (let p = 1; p <= pages; p++) {
+                const btn = document.createElement('button');
+                btn.className = 'page-btn' + (p === currentPage ? ' active' : '');
+                btn.textContent = p;
+                btn.addEventListener('click', () => { currentPage = p; renderPage(); });
+                pgCtrl.appendChild(btn);
+            }
+        }
+    }
+
+    searchInput.addEventListener('input', function () {
+        const q = this.value.toLowerCase();
+        filtered = rows.filter(r => r.textContent.toLowerCase().includes(q));
+        currentPage = 1;
+        renderPage();
+    });
+
+    renderPage();
+
+    /* ── CSV export ── */
+    window.exportAttendees = function () {
+        try {
+            const data = JSON.parse(document.getElementById('attendeeData').textContent);
+            const header = ['#', 'Name', 'Username', 'Email'];
+            const csv = [header, ...data.map(a => [a.index, a.name, a.username, a.email])]
+                .map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(','))
+                .join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url;
+            a.download = 'attendees_event_{{ event.id }}.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch(e) { alert('Export failed.'); }
+    };
+})();
+</script>
+
+{% endblock %}

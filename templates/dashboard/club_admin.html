@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card glass-card border-0 p-4 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-md">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-4 bg-gradient text-white p-3 shadow-sm" style="background: linear-gradient(135deg, #4f46e5 0%, #22c55e 100%);">
+                    <i class="bi bi-trophy fs-3"></i>
+                </div>
+                <div>
+                    <h2 class="h4 fw-bold mb-2">Campus Events Command Center</h2>
+                    <p class="mb-0 text-muted small">
+                        Manage <strong>{{ managed_club.name|default:"Your Club" }}</strong>, approve requests, and keep college events running smoothly.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-auto d-flex flex-wrap gap-2 justify-content-md-end">
+            <a href="{% url 'event_create' %}" class="btn btn-custom btn-custom-primary">
+                <i class="bi bi-megaphone me-1"></i> Broadcast Event
+            </a>
+            <a href="{% url 'request_booking' %}" class="btn btn-custom btn-custom-outline">
+                <i class="bi bi-calendar-plus me-1"></i> Request Venue
+            </a>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-4 g-3 mt-4">
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Total Halls</p>
+                <h3 class="mb-1">{{ all_halls_count }}</h3>
+                <p class="small text-muted mb-0">All venue spaces available for booking.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Total Clubs</p>
+                <h3 class="mb-1">{{ all_clubs_count }}</h3>
+                <p class="small text-muted mb-0">Student organizations participating this semester.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Campus Events</p>
+                <h3 class="mb-1">{{ active_events_count }}</h3>
+                <p class="small text-muted mb-0">Live and upcoming events across campus.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Pending Requests</p>
+                <h3 class="mb-1">{{ pending_bookings_count }}</h3>
+                <p class="small text-muted mb-0">Requests awaiting confirmation from your club.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 g-3 mt-3">
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Upcoming Paid Events</p>
+                <h3 class="mb-1">{{ upcoming_paid_events_count }}</h3>
+                <p class="small text-muted mb-0">Events that include a registration fee.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Subscriber Alerts</p>
+                <h3 class="mb-1">{{ notification_subscriptions }}</h3>
+                <p class="small text-muted mb-0">Students signed up for event reminder emails.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Action Menu</p>
+                <h3 class="mb-1">Ready</h3>
+                <p class="small text-muted mb-0">Quickly manage payments, reminders, and event details.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 g-3 mt-3">
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Live Events</p>
+                <h3 class="mb-1">{{ live_event_count }}</h3>
+                <p class="small text-muted mb-0">Events happening now across campus.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                <p class="text-uppercase text-muted small mb-2">Upcoming Events</p>
+                <h3 class="mb-1">{{ upcoming_event_count }}</h3>
+                <p class="small text-muted mb-0">Programs scheduled for the near future.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-xl-7">
+        <div class="card glass-card border-0 p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-4 gap-3 flex-wrap">
+                <div>
+                    <h5 class="fw-bold mb-1">Booking Requests</h5>
+                    <p class="text-muted small mb-0">Your club's hall booking history and admin guidance.</p>
+                </div>
+                <span class="badge bg-info text-dark rounded-pill">{{ my_bookings.count }} total</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3 max-scroll-view">
+                {% for booking in my_bookings %}
+                <div class="p-3 rounded-4 bg-white border border-light shadow-sm">
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+                        <div class="flex-fill">
+                            <h6 class="mb-1 fw-semibold text-dark">{{ booking.event_title }}</h6>
+                            <div class="d-flex flex-wrap gap-2 small text-muted">
+                                <span><i class="bi bi-building me-1"></i>{{ booking.hall.name }}</span>
+                                <span><i class="bi bi-calendar3 me-1"></i>{{ booking.start_time|date:"M d, Y · g:i A" }}</span>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            {% if booking.status == 'APPROVED' %}
+                            <span class="badge bg-success text-white rounded-pill px-3 py-2">Approved</span>
+                            {% elif booking.status == 'PENDING' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Pending</span>
+                            {% else %}
+                            <span class="badge bg-danger text-white rounded-pill px-3 py-2">Rejected</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if booking.admin_suggestions %}
+                    <div class="rounded-3 bg-primary-light p-3 border border-primary-subtle small text-secondary">
+                        <strong class="text-primary"><i class="bi bi-chat-left-dots me-1"></i> Admin Note:</strong>
+                        {{ booking.admin_suggestions }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted border border-dashed rounded-4 bg-white small">
+                    <i class="bi bi-calendar-x fs-3 mb-2 d-block text-secondary"></i>
+                    No booking requests yet. Submit one to reserve the best halls.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card glass-card border-0 p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Campus Event Schedule</h5>
+                    <p class="text-muted small mb-0">See the latest events happening across the college.</p>
+                </div>
+                <span class="badge bg-secondary text-white rounded-pill">{{ active_events_count }} active</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3 overflow-y-auto" style="max-height: 460px;">
+                {% for event in all_events|slice:":6" %}
+                <div class="p-3 rounded-4 bg-white border border-light shadow-sm">
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                        <div class="flex-fill">
+                            <h6 class="mb-1 fw-semibold text-dark text-truncate">{{ event.title }}</h6>
+                            <p class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>{{ event.venue.name|default:'Online' }}</p>
+                            <p class="small text-muted mb-0"><i class="bi bi-calendar3 me-1"></i>{{ event.start_time|date:"M d, Y · g:i A" }}</p>
+                        </div>
+                        <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-custom btn-custom-outline align-self-start">
+                            View
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted border border-dashed rounded-4 bg-white small">
+                    <i class="bi bi-calendar-event fs-3 mb-2 d-block text-secondary"></i>
+                    No upcoming campus events at the moment.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-3">
+    <div class="col-12">
+        <div class="card glass-card border-0 p-4">
+            <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Your Club Events</h5>
+                    <p class="text-muted small mb-0">Events you created for your club and their current status.</p>
+                </div>
+                <span class="badge bg-primary text-white rounded-pill">{{ managed_events_count }} created</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3 max-scroll-view">
+                {% for event in events_by_me|slice:":5" %}
+                <div class="p-3 rounded-4 bg-white border border-light shadow-sm d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                            <h6 class="mb-0 fw-semibold text-dark text-truncate">{{ event.title }}</h6>
+                            {% if event.status == "upcoming" %}
+                            <span class="badge bg-primary text-white rounded-pill py-2 px-3">Upcoming</span>
+                            {% elif event.status == "ongoing" %}
+                            <span class="badge bg-success text-white rounded-pill py-2 px-3">Ongoing</span>
+                            {% else %}
+                            <span class="badge bg-secondary text-white rounded-pill py-2 px-3">Completed</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 small text-muted">
+                            <span><i class="bi bi-calendar3 me-1"></i>{{ event.start_time|date:"M d, Y · g:i A" }}</span>
+                            <span><i class="bi bi-people me-1"></i>{{ event.registered_count }} registered</span>
+                            <span><i class="bi bi-door-open me-1"></i>{{ event.venue.name|default:"Online" }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-shrink-0">
+                        <a href="{% url 'event_edit' event.id %}" class="btn btn-sm btn-custom btn-custom-outline">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-custom btn-custom-secondary">
+                            View
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted border border-dashed rounded-4 bg-white small">
+                    <i class="bi bi-megaphone fs-3 mb-2 d-block text-secondary"></i>
+                    You haven't published any club events yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .max-scroll-view {
+        max-height: 520px;
+        overflow-y: auto;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+
+    .bg-primary-light {
+        background-color: rgba(79, 70, 229, 0.08) !important;
+    }
+</style>
+{% endblock %}

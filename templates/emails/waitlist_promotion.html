@@ -1,0 +1,18 @@
+<html>
+  <body>
+    <p>Hi {{ user.get_full_name|default:user.username }},</p>
+    <p>
+      Good news — a spot opened up for the event "<strong>{{ event.title }}</strong>" and
+      you've been moved from the waitlist to confirmed.
+    </p>
+    <p>
+      <strong>Event details:</strong><br />
+      Starts: {{ event.start_time }}<br />
+      Ends: {{ event.end_time }}
+    </p>
+    <p>
+      <a href="{{ site_url }}{% url 'event_detail' event.id %}">View event details</a>
+    </p>
+    <p>Thanks,<br/>Event Management Team</p>
+  </body>
+</html>

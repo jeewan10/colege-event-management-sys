@@ -1,0 +1,43 @@
+/* Lightweight dashboard CSS tweaks and responsive rules */
+:root{
+    --dashboard-gap: 1rem;
+}
+
+/* Make custom buttons stack on small screens */
+@media (max-width: 767.98px){
+    .btn-custom{display:block;width:100%;margin-bottom:0.5rem}
+    .col-md-auto.d-flex .btn-custom{margin-bottom:0}
+    .row.row-cols-1.row-cols-md-4 .col{padding:0.35rem}
+    .glass-card{padding:1rem}
+    .container{padding-left:0.75rem;padding-right:0.75rem}
+    h2.h4{font-size:1.05rem}
+}
+
+/* Slightly tighter cards on mobile */
+.card{border-radius:12px}
+
+/* Improve readability on small devices */
+@media (max-width: 480px){
+    .text-line-clamp{-webkit-line-clamp:2}
+    .small-xs{font-size:0.68rem}
+}
+
+/* Timeline tweaks */
+.timeline .list-group-item{display:flex;align-items:center;justify-content:space-between;padding:0.75rem;border-radius:8px}
+
+/* Scroll areas feel better on mobile */
+.max-scroll-view{scrollbar-width:thin;scrollbar-color:rgba(99,102,241,0.4) transparent}
+
+/* Improve badges and pill size on small screens */
+.badge.rounded-pill{padding:0.45rem 0.65rem;font-size:0.8rem}
+
+/* Make event cards more compact on medium screens */
+@media (max-width: 992px){
+    .card.h-100{padding:0.85rem}
+}
+
+/* Improve contrast for glass cards */
+.glass-card{background:rgba(255,255,255,0.86)}
+
+/* Ensure action buttons in list items don't overflow */
+.btn-sm{white-space:nowrap}

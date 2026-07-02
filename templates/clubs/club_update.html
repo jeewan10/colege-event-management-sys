@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container max-width-md py-4">
+    <!-- Back Navigation Row -->
+    <div class="mb-3">
+        <a href="{% url 'club_admin_dashboard' %}" class="text-decoration-none small text-muted">
+            <i class="bi bi-arrow-left me-1"></i> Back to Workspace Dashboard
+        </a>
+    </div>
+
+    <!-- Page Header -->
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="fw-bold text-dark tracking-tight">Edit Club Profile Settings</h2>
+        <p class="text-muted small mb-0">Modify information grids, identity configurations, and media visuals displayed
+            to campus crowds.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Side: Interactive Update Form -->
+        <div class="col-lg-8">
+            <div class="card bg-white border-0 p-4 shadow-sm rounded-3">
+                <form method="POST" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Club Name Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}"
+                            class="form-label fw-semibold text-dark small">Organization Chapter Name</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="text-danger small mt-1">{{ form.name.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Club Description Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}"
+                            class="form-label fw-semibold text-dark small">Public Description Summary</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Logo Identity Field -->
+                    <div class="mb-4">
+                        <label for="{{ form.logo.id_for_label }}" class="form-label fw-semibold text-dark small">Brand
+                            Asset / Profile Logo</label>
+                        {{ form.logo }}
+                        <div class="form-text small-muted text-muted" style="font-size: 0.78rem;">Upload custom identity
+                            branding vectors or crisp image squares.</div>
+                        {% if form.logo.errors %}
+                        <div class="text-danger small mt-1">{{ form.logo.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Form Action Submits -->
+                    <div class="d-flex gap-2 justify-content-end border-top pt-3">
+                        <a href="{% url 'club_admin_dashboard' %}"
+                            class="btn btn-sm btn-outline-secondary px-3 py-2 rounded-2 fw-semibold">
+                            Discard
+                        </a>
+                        <button type="submit" class="btn btn-sm btn-primary px-4 py-2 rounded-2 fw-bold">
+                            <i class="bi bi-check2-circle me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Side: Realtime Brand Quick Overview Deck -->
+        <div class="col-lg-4">
+            <div class="card bg-light border border-light-subtle p-4 rounded-3 text-center">
+                <h6 class="fw-bold text-dark text-start mb-3"><i class="bi bi-eye me-2 text-secondary"></i>Identity
+                    Preview</h6>
+
+                <div class="mb-3 mx-auto d-flex align-items-center justify-content-center bg-white rounded-circle shadow-xs"
+                    style="width: 90px; height: 90px;">
+                    {% if club.logo %}
+                    <img src="{{ club.logo.url }}" alt="{{ club.name }} branding"
+                        class="rounded-circle object-fit-cover w-100 h-100">
+                    {% else %}
+                    <!-- <i class="bi bi-shield-shaded text-primary fs-1"></i> -->
+                     <img src="{% static 'img/khec_logo.png' %}" alt="{{ club.name }} branding"
+                        class="rounded-circle object-fit-cover w-100 h-100">
+                    {% endif %}
+                </div>
+
+                <h5 class="fw-bold text-dark text-truncate mb-1">{{ club.name }}</h5>
+                <p class="text-muted small-xs mb-3">Initialized: {{ club.created_at|date:"M Y" }}</p>
+
+                <div class="border-top pt-3 mt-2 text-start small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Total Members:</span>
+                        <strong class="text-dark">{{ club.members.count }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Managed By:</span>
+                        <strong class="text-dark text-truncate" style="max-width: 60%;">{{club.admin.username}}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .max-width-md {
+        max-width: 960px;
+    }
+
+    .shadow-xs {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .small-xs {
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}

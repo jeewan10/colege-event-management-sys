@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="pending-bookings-wrapper">
+    
+    <div class="mb-5">
+        <h1 class="h2 fw-bold text-dark mb-1">Pending Hall Authorization Requests</h1>
+        <p class="text-muted mb-0">The following requests require structural validation and approval before being added to live tracking timelines.</p>
+    </div>
+
+    {% if bookings %}
+        <div class="d-flex flex-column gap-4">
+            {% for booking in bookings %}
+                <div class="glass-card p-4 position-relative overflow-hidden" style="border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.6);">
+                    <!-- Colored accent left border -->
+                    <div class="position-absolute start-0 top-0 bottom-0 bg-warning" style="width: 5px;"></div>
+                    
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-4" style="padding-left: 12px;">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="badge bg-warning-light text-warning px-2.5 py-1 rounded-pill fw-bold text-uppercase" style="font-size: 0.7rem; border: 1px solid rgba(217, 119, 6, 0.15);">Awaiting Review</span>
+                                <span class="text-muted small">• Type: {{ booking.event_type }}</span>
+                            </div>
+                            <h3 class="fw-bold h4 text-dark mb-3">{{ booking.event_title }}</h3>
+                            
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center gap-2 small text-muted">
+                                        <i class="bi bi-building text-primary"></i>
+                                        <span><strong>Venue:</strong> {{ booking.hall.name }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center gap-2 small text-muted">
+                                        <i class="bi bi-person-badge text-primary"></i>
+                                        <span><strong>Requested By:</strong> @{{ booking.club_admin.username }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center gap-2 small text-muted">
+                                        <i class="bi bi-people text-primary"></i>
+                                        <span><strong>Capacity projection:</strong> {{ booking.expected_participants }} Seats</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center gap-2 small text-muted">
+                                        <i class="bi bi-clock-fill text-primary"></i>
+                                        <span><strong>Window:</strong> {{ booking.start_time|date:"M d, g:i A" }} - {{ booking.end_time|date:"g:i A" }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex flex-column gap-2 w-100 w-md-auto mt-2 mt-md-0 align-items-md-end">
+                            <input type="text" id="suggestions-{{ booking.id }}" class="form-control form-control-sm border-secondary-subtle" style="min-width: 250px;" placeholder="Attach feedback/notes...">
+                            <div class="d-flex gap-2 w-100 justify-content-md-end">
+                                <form method="POST" action="{% url 'review_booking' booking.id 'reject' %}" class="flex-grow-1 m-0" onsubmit="this.suggestions.value = document.getElementById('suggestions-{{ booking.id }}').value;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="suggestions" value="">
+                                    <button type="submit" class="btn-custom btn-custom-danger border-0 w-100 text-center py-2">
+                                        <i class="bi bi-x-circle-fill me-1"></i> Reject
+                                    </button>
+                                </form>
+                                <form method="POST" action="{% url 'review_booking' booking.id 'approve' %}" class="flex-grow-1 m-0" onsubmit="this.suggestions.value = document.getElementById('suggestions-{{ booking.id }}').value;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="suggestions" value="">
+                                    <button type="submit" class="btn-custom btn-custom-secondary border-0 w-100 text-center py-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Approve
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5 glass-card">
+            <div class="display-1 text-success mb-3"><i class="bi bi-shield-check"></i></div>
+            <h4 class="text-muted mb-2">All clean!</h4>
+            <p class="text-muted small mb-0">No booking requests currently awaiting structural clearance.</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .pending-bookings-wrapper {
+        max-width: 900px;
+        margin: 10px auto;
+    }
+
+    .shrink-0 {
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}

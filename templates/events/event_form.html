@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5">
+    <div class="card bg-white border border-light-subtle shadow-sm mx-auto rounded-3" style="max-width: 620px;">
+        <div class="card-body p-4 p-md-5">
+
+            <!-- Form Header Area -->
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle mb-3"
+                    style="width: 56px; height: 56px;">
+                    <i class="bi bi-calendar-event fs-3"></i>
+                </div>
+                <h2 class="fw-bold h4 text-dark mb-1">Schedule New Event</h2>
+                <p class="text-muted small mb-0">Fill out the matrix profile to broadcast your event community-wide.</p>
+            </div>
+
+            <!-- Main Processing Form Block -->
+            <form method="POST" class="needs-validation">
+                {% csrf_token %}
+
+                <!-- Title Parameter Input -->
+                <div class="mb-3.5">
+                    <label class="form-label small fw-bold text-dark mb-1.5">Event Title</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i
+                                class="bi bi-type"></i></span>
+                        <input type="text" name="title" required placeholder="e.g., Annual Hackathon 2026"
+                            class="form-control bg-light bg-opacity-50 border-start-0 ps-1">
+                    </div>
+                </div>
+
+                <!-- Description Field Component Area -->
+                <div class="mb-3.5">
+                    <label class="form-label small fw-bold text-dark mb-1.5">Description Highlights</label>
+                    <div class="input-group align-items-start">
+                        <span
+                            class="input-group-text bg-light text-muted border-end-0 rounded-start h-100 align-items-start pt-2.5"><i
+                                class="bi bi-body-text"></i></span>
+                        <textarea name="description" rows="4" required
+                            placeholder="Write a summary of the targets, agenda, and expectations..."
+                            class="form-control bg-light bg-opacity-50 border-start-0 ps-1 rounded-end"></textarea>
+                    </div>
+                </div>
+
+                <!-- Organizing & Location Constraints -->
+                <div class="row g-3 mb-3.5">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-dark mb-1.5">Organizing Club</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i
+                                    class="bi bi-people-fill"></i></span>
+                            <select name="club" required class="form-select bg-light bg-opacity-50 border-start-0 ps-1">
+                                {% if user.is_superuser %}
+                                    {% for club in clubs %}
+                                    <option value="{{ club.id }}">{{ club.name }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="{{ club_admin.id }}">{{ club_admin.name }}</option>
+                                {% endif %}
+
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-dark mb-1.5">Venue / Hall</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i
+                                    class="bi bi-building-fill"></i></span>
+                            <select name="hall" id="venue_hall_select"
+                                class="form-select bg-light bg-opacity-50 border-start-0 ps-1" required>
+                                <option value="Online">Online</option>
+                                {% for hall in halls %}
+                                <option value="{{ hall.id }}">{{ hall.name }}</option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3.5">
+                    <label class="form-label small fw-bold text-dark mb-1.5">Registration Fee</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i
+                                class="bi bi-cash-stack"></i></span>
+                        <input type="number" step="0.01" min="0" name="fee" value="0.00"
+                            class="form-control bg-light bg-opacity-50 border-start-0 ps-1"
+                            placeholder="Optional - charge per student">
+                    </div>
+                    <div class="form-text text-muted small mt-1.5" style="font-size: 0.76rem;">
+                        Leave blank or set to 0 if the event is free.
+                    </div>
+                </div>
+
+                <!-- Booking Link Dynamic Selector -->
+                <div class="mb-3.5">
+                    <label class="form-label small fw-bold text-dark mb-1.5">Link Approved Venue Booking
+                        (Optional)</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted border-end-0"><i
+                                class="bi bi-journal-check"></i></span>
+                        <select id="approved_booking_select" name="approved_booking"
+                            class="form-select bg-light bg-opacity-50 border-start-0 ps-1">
+                            <option value="">-- Manual Schedule (No Booking Link) --</option>
+                            {% for booking in approved_bookings %}
+                            <option value="{{ booking.id }}" data-title="{{ booking.event_title }}"
+                                data-description="{{ booking.event_description }}" data-hall-id="{{ booking.hall.id }}"
+                                data-start="{{ booking.start_time|date:'Y-m-d\TH:i' }}"
+                                data-end="{{ booking.end_time|date:'Y-m-d\TH:i' }}">
+                                {{ booking.event_title }} - {{ booking.hall.name }} (Approved: {{booking.start_time|date:"M d, H:i"}})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-text text-muted small mt-1.5" style="font-size: 0.76rem;">
+                        Linking an approved booking automatically populates and locks the venue, date, and times.
+                    </div>
+                </div>
+
+                <!-- Scheduling Matrix Fields -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-dark mb-1.5">Start Date & Time</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i
+                                    class="bi bi-clock-fill"></i></span>
+                            <input type="datetime-local" name="start_time" required
+                                class="form-control bg-light bg-opacity-50 border-start-0 ps-1">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-dark mb-1.5">End Date & Time</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i
+                                    class="bi bi-clock-fill"></i></span>
+                            <input type="datetime-local" name="end_time" required
+                                class="form-control bg-light bg-opacity-50 border-start-0 ps-1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing Decision Buttons -->
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top border-light-subtle">
+                    <a href="{% url 'event_list' %}"
+                        class="btn btn-sm btn-light border px-4 py-2 text-secondary rounded-2">Cancel</a>
+                    <button type="submit" class="btn btn-sm btn-dark px-4 py-2 fw-bold rounded-2">Publish Event</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Micro utility enhancements for custom form styling balance */
+    .mb-3.5 {
+        margin-bottom: 1.15rem !important;
+    }
+
+    .mb-1.5 {
+        margin-bottom: 0.4rem !important;
+    }
+
+    .mt-1.5 {
+        margin-top: 0.4rem !important;
+    }
+
+    .pt-2.5 {
+        padding-top: 0.65rem !important;
+    }
+
+    .input-group:focus-within .input-group-text {
+        border-color: #86b7fe;
+        color: #0d6efd !important;
+    }
+
+    .input-group:focus-within .form-control,
+    .input-group:focus-within .form-select {
+        background-color: #fff !important;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const bookingSelect = document.getElementById("approved_booking_select");
+        const titleInput = document.querySelector('input[name="title"]');
+        const descriptionInput = document.querySelector('textarea[name="description"]');
+        const hallSelect = document.getElementById("venue_hall_select");
+        const startInput = document.querySelector('input[name="start_time"]');
+        const endInput = document.querySelector('input[name="end_time"]');
+
+        function toggleLockedState(elements, isLocked) {
+            elements.forEach(el => {
+                if (isLocked) {
+                    el.setAttribute("readonly", "true");
+                    el.classList.add("bg-secondary-subtle", "text-muted");
+                    if (el.tagName === "SELECT") {
+                        el.style.pointerEvents = "none";
+                    }
+                } else {
+                    el.removeAttribute("readonly");
+                    el.classList.remove("bg-secondary-subtle", "text-muted");
+                    if (el.tagName === "SELECT") {
+                        el.style.pointerEvents = "auto";
+                    }
+                }
+            });
+        }
+
+        bookingSelect.addEventListener("change", function () {
+            const selectedOpt = bookingSelect.options[bookingSelect.selectedIndex];
+            const dynamicFields = [hallSelect, startInput, endInput];
+
+            if (selectedOpt && selectedOpt.value) {
+                titleInput.value = selectedOpt.getAttribute("data-title") || "";
+                descriptionInput.value = selectedOpt.getAttribute("data-description") || "";
+
+                const hallId = selectedOpt.getAttribute("data-hall-id");
+                if (hallId) {
+                    hallSelect.value = hallId;
+                }
+
+                startInput.value = selectedOpt.getAttribute("data-start") || "";
+                endInput.value = selectedOpt.getAttribute("data-end") || "";
+
+                toggleLockedState(dynamicFields, true);
+            } else {
+                titleInput.value = "";
+                descriptionInput.value = "";
+                hallSelect.value = "";
+                startInput.value = "";
+                endInput.value = "";
+
+                toggleLockedState(dynamicFields, false);
+            }
+        });
+    });
+</script>
+{% endblock %}

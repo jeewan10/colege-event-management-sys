@@ -1,0 +1,528 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="edit-wrapper">
+
+    <!-- Breadcrumb -->
+    <div class="mb-4">
+        <a href="{% url 'event_detail' event.id %}"
+            class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1 hover-primary">
+            <i class="bi bi-arrow-left"></i> Back to Event
+        </a>
+    </div>
+
+    <!-- Page Header -->
+    <div class="edit-header mb-5">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="admin-badge"><i class="bi bi-shield-lock-fill"></i> Admin Edit</span>
+            <span class="text-muted small">Only you can see this page</span>
+        </div>
+        <h1 class="edit-title">Edit Event</h1>
+        <p class="text-muted small mb-0">
+            Editing: <strong class="text-dark">{{ event.title }}</strong>
+            &nbsp;·&nbsp; Club: <strong class="text-primary">{{ event.organizing_club.name }}</strong>
+        </p>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="mb-4">
+        {% for message in messages %}
+        <div class="alert-bar alert-{{ message.tags }}">
+            <i class="bi bi-{% if message.tags == 'success' %}check-circle-fill{% else %}exclamation-triangle-fill{% endif %} me-2"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Form Card -->
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+
+            <!-- Left column: main fields -->
+            <div class="col-main">
+
+                <!-- Title -->
+                <div class="field-group">
+                    <label class="field-label" for="{{ form.title.id_for_label }}">
+                        <i class="bi bi-type-h1 text-primary me-1"></i> Event Title
+                        <span class="required-dot">*</span>
+                    </label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                    <div class="field-error">{{ form.title.errors.as_text }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Description -->
+                <div class="field-group">
+                    <label class="field-label" for="{{ form.description.id_for_label }}">
+                        <i class="bi bi-text-paragraph text-primary me-1"></i> Description
+                        <span class="required-dot">*</span>
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                    <div class="field-error">{{ form.description.errors.as_text }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Date / Time row -->
+                <div class="datetime-row">
+                    <div class="field-group mb-0">
+                        <label class="field-label" for="{{ form.start_time.id_for_label }}">
+                            <i class="bi bi-calendar-event text-primary me-1"></i> Start Time
+                            <span class="required-dot">*</span>
+                        </label>
+                        {{ form.start_time }}
+                        {% if form.start_time.errors %}
+                        <div class="field-error">{{ form.start_time.errors.as_text }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="datetime-arrow"><i class="bi bi-arrow-right"></i></div>
+                    <div class="field-group mb-0">
+                        <label class="field-label" for="{{ form.end_time.id_for_label }}">
+                            <i class="bi bi-calendar-check text-primary me-1"></i> End Time
+                            <span class="required-dot">*</span>
+                        </label>
+                        {{ form.end_time }}
+                        {% if form.end_time.errors %}
+                        <div class="field-error">{{ form.end_time.errors.as_text }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Non-field errors (e.g. end <= start) -->
+                {% if form.non_field_errors %}
+                <div class="field-error mt-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    {{ form.non_field_errors.as_text }}
+                </div>
+                {% endif %}
+
+            </div><!-- /col-main -->
+
+            <!-- Right column: sidebar fields + meta -->
+            <div class="col-side">
+
+                <!-- Venue -->
+                <div class="field-group">
+                    <label class="field-label" for="{{ form.venue.id_for_label }}">
+                        <i class="bi bi-building text-primary me-1"></i> Venue
+                    </label>
+                    {{ form.venue }}
+                    {% if form.venue.errors %}
+                    <div class="field-error">{{ form.venue.errors.as_text }}</div>
+                    {% endif %}
+                    {% if event.venue %}
+                    <div class="field-hint">
+                        <i class="bi bi-people me-1"></i>
+                        Current capacity: <strong>{{ event.venue.capacity }}</strong> seats
+                        &nbsp;·&nbsp; <strong>{{ event.registered_count }}</strong> registered
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Read-only meta card -->
+                <div class="meta-card">
+                    <div class="meta-card-header">
+                        <i class="bi bi-info-circle me-1"></i> Event Info
+                    </div>
+                    <dl class="meta-dl">
+                        <dt>Club</dt>
+                        <dd>{{ event.organizing_club.name }}</dd>
+                        <dt>Created by</dt>
+                        <dd>{{ event.created_by.full_name|default:event.created_by.username }}</dd>
+                        <dt>Created on</dt>
+                        <dd>{{ event.created_at|date:"M j, Y" }}</dd>
+                        <dt>Attendees</dt>
+                        <dd>
+                            <span class="attendee-count-pill">{{ event.attendees.count }}</span>
+                            registered
+                        </dd>
+                    </dl>
+                </div>
+
+                <!-- Danger zone -->
+                <div class="danger-zone">
+                    <div class="danger-zone-header">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Danger Zone
+                    </div>
+                    <p class="danger-zone-text">
+                        Deleting this event is permanent and cannot be undone. All registrations will be lost.
+                    </p>
+                    <button type="button" class="btn-danger-outline" onclick="confirmDelete()">
+                        <i class="bi bi-trash3 me-1"></i> Delete Event
+                    </button>
+                </div>
+
+            </div><!-- /col-side -->
+
+        </div><!-- /form-grid -->
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+            <a href="{% url 'event_detail' event.id %}" class="btn-cancel">
+                <i class="bi bi-x-lg me-1"></i> Cancel
+            </a>
+            <button type="submit" class="btn-save">
+                <i class="bi bi-floppy2-fill me-1"></i> Save Changes
+            </button>
+        </div>
+
+    </form>
+
+    <!-- Delete confirmation form (hidden, submitted by JS) -->
+    <form id="deleteForm" method="post" action="{% url 'event_delete' event.id %}" style="display:none;">
+        {% csrf_token %}
+    </form>
+
+</div><!-- /edit-wrapper -->
+
+
+<!-- Delete Confirm Modal -->
+<div class="modal-backdrop" id="deleteModal" style="display:none;" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-icon"><i class="bi bi-trash3-fill"></i></div>
+        <h4 class="modal-title">Delete this event?</h4>
+        <p class="modal-body">
+            <strong>{{ event.title }}</strong> will be permanently removed along with
+            all <strong>{{ event.attendees.count }}</strong> registrations. This cannot be undone.
+        </p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-delete-confirm" onclick="document.getElementById('deleteForm').submit()">
+                <i class="bi bi-trash3 me-1"></i> Yes, Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<style>
+/* ── Layout ─────────────────────────────────────────────── */
+.edit-wrapper {
+    max-width: 960px;
+    margin: 10px auto;
+}
+
+.edit-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.03em;
+    margin-bottom: 6px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 28px;
+    align-items: start;
+}
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .datetime-arrow { display: none; }
+    .datetime-row { flex-direction: column; }
+}
+
+.col-main, .col-side { display: flex; flex-direction: column; gap: 0; }
+
+/* ── Admin badge ─────────────────────────────────────────── */
+.admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(79,70,229,0.08);
+    color: #4f46e5;
+    border: 1px solid rgba(79,70,229,0.2);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+/* ── Field groups ────────────────────────────────────────── */
+.field-group { margin-bottom: 22px; }
+
+.field-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #64748b;
+    margin-bottom: 7px;
+}
+
+.required-dot {
+    color: #ef4444;
+    margin-left: 2px;
+}
+
+.form-field {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: #0f172a;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+.form-field:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+}
+textarea.form-field { resize: vertical; line-height: 1.6; }
+select.form-field { appearance: auto; }
+
+.field-error {
+    margin-top: 5px;
+    font-size: 0.78rem;
+    color: #ef4444;
+    font-weight: 600;
+}
+
+.field-hint {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    padding: 6px 10px;
+    background: #f8fafc;
+    border-radius: 6px;
+    border: 1px solid #f1f5f9;
+}
+
+/* ── Datetime row ────────────────────────────────────────── */
+.datetime-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+.datetime-row .field-group { flex: 1; }
+.datetime-arrow {
+    color: #94a3b8;
+    padding-bottom: 12px;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+/* ── Meta card ───────────────────────────────────────────── */
+.meta-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+.meta-card-header {
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #64748b;
+}
+.meta-dl {
+    margin: 0;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 14px;
+}
+.meta-dl dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+.meta-dl dd {
+    margin: 0;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.attendee-count-pill {
+    background: #e0e7ff;
+    color: #4f46e5;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+/* ── Danger zone ─────────────────────────────────────────── */
+.danger-zone {
+    border: 1.5px solid rgba(239,68,68,0.25);
+    border-radius: 12px;
+    padding: 16px;
+    background: rgba(239,68,68,0.03);
+    margin-bottom: 20px;
+}
+.danger-zone-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #ef4444;
+    margin-bottom: 8px;
+}
+.danger-zone-text {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+.btn-danger-outline {
+    width: 100%;
+    padding: 8px;
+    border: 1.5px solid rgba(239,68,68,0.4);
+    border-radius: 8px;
+    background: transparent;
+    color: #ef4444;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-danger-outline:hover {
+    background: #ef4444;
+    color: #fff;
+    border-color: #ef4444;
+}
+
+/* ── Form actions ────────────────────────────────────────── */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 24px;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 4px;
+}
+.btn-cancel {
+    padding: 10px 22px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-cancel:hover { border-color: #94a3b8; color: #0f172a; }
+
+.btn-save {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 10px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(79,70,229,0.25);
+}
+.btn-save:hover {
+    background: #4338ca;
+    box-shadow: 0 4px 14px rgba(79,70,229,0.35);
+    transform: translateY(-1px);
+}
+
+/* ── Alert bar ───────────────────────────────────────────── */
+.alert-bar {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.alert-success { background: rgba(16,185,129,0.1); color: #059669; border: 1px solid rgba(16,185,129,0.2); }
+.alert-error, .alert-danger { background: rgba(239,68,68,0.08); color: #dc2626; border: 1px solid rgba(239,68,68,0.2); }
+
+/* ── Delete modal ────────────────────────────────────────── */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.modal-box {
+    background: #fff;
+    border-radius: 18px;
+    padding: 36px 32px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+    animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-icon { font-size: 2.5rem; color: #ef4444; margin-bottom: 12px; }
+.modal-title { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
+.modal-body { font-size: 0.88rem; color: #64748b; line-height: 1.6; margin-bottom: 24px; }
+.modal-actions { display: flex; gap: 12px; justify-content: center; }
+.btn-delete-confirm {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 10px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: background 0.2s;
+}
+.btn-delete-confirm:hover { background: #dc2626; }
+
+.hover-primary { transition: color 0.15s; }
+.hover-primary:hover { color: var(--primary) !important; }
+</style>
+
+<script>
+function confirmDelete() {
+    document.getElementById('deleteModal').style.display = 'flex';
+}
+function closeModal(e) {
+    if (!e || e.target === document.getElementById('deleteModal')) {
+        document.getElementById('deleteModal').style.display = 'none';
+    }
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+});
+</script>
+
+{% endblock %}

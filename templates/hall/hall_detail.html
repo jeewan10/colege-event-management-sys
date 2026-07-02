@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="hall-detail-wrapper">
+    <div class="mb-4">
+        <a href="{% url 'hall_schedule' %}" class="text-decoration-none text-muted small d-inline-flex align-items-center gap-1 hover-primary">
+            <i class="bi bi-arrow-left"></i> Back to Schedule Board
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="glass-card p-4" style="border-radius: var(--radius-lg); min-height: 480px; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.6);">
+                <div class="text-center mb-4">
+                    <h5 class="fw-bold text-dark mb-1 h6">Auditorium Layout Map</h5>
+                    <p class="text-muted small mb-3">Layout matrix rendering {{ hall.capacity }} seats</p>
+                    <div class="themed-stage-line mx-auto mb-2"></div>
+                    <small class="text-muted tracking-widest uppercase text-center d-block" style="font-size: 0.68rem; letter-spacing: 2px; font-weight: 700;">FRONT / STAGE</small>
+                </div>
+
+                <div class="seating-container p-4 rounded-3 bg-light-subtle border border-light-subtle my-2">
+                    <div class="themed-seating-grid" style="grid-template-columns: repeat({{ columns_count }}, 1fr);">
+                        {% for seat in seats_dataset %}
+                            <div class="seat-node shadow-xs" title="Seat #{{ seat.number }}"></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="glass-card p-4 h-100 d-flex flex-column" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.6);">
+                
+                
+                <h1 class="fw-bold text-dark h3 mb-2">{{ hall.name }}</h1>
+                <p class="text-muted small mb-4"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ hall.location }}</p>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-4">
+                        <div class="p-3 bg-light border border-light-subtle rounded-3 text-center">
+                            <i class="bi bi-armchair-fill text-primary fs-4 d-block mb-1"></i>
+                            <span class="fw-bold text-dark fs-6 d-block">{{ hall.capacity }}</span>
+                            <small class="text-muted d-block small-xs">Capacity</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-light border border-light-subtle rounded-3 text-center">
+                            <i class="bi bi-grid-3x3-gap-fill text-secondary fs-4 d-block mb-1"></i>
+                            <span class="fw-bold text-dark fs-6 d-block">{{ hall.rows }}</span>
+                            <small class="text-muted d-block small-xs">Rows</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-light border border-light-subtle rounded-3 text-center">
+                            <i class="bi bi-layout-three-columns text-secondary fs-4 d-block mb-1"></i>
+                            <span class="fw-bold text-dark fs-6 d-block">{{ hall.columns }}</span>
+                            <small class="text-muted d-block small-xs">Columns</small>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold text-dark mb-3 h6 border-top pt-4" style="border-top-color: rgba(0,0,0,0.05) !important;">Upcoming Calendar Log</h5>
+                <div class="timeline-stream overflow-y-auto mb-4 flex-grow-1" style="max-height: 220px; padding-right: 4px;">
+                    {% for booking in upcoming_events %}
+                        <div class="p-3 border border-light-subtle rounded-3 mb-2 bg-light shadow-xs">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <span class="badge bg-white text-secondary border border-light-subtle px-2.5 py-1 fw-bold" style="font-size: 0.7rem;">
+                                    <i class="bi bi-clock-fill text-primary me-1"></i> {{ booking.start_time|date:"M d, g:i A" }}
+                                </span>
+                            </div>
+                            <div class="fw-bold text-dark small">{{ booking.event_title }}</div>
+                            <small class="text-muted small-xs">{{ booking.event_type }}</small>
+                        </div>
+                    {% empty %}
+                        <div class="text-center text-muted py-4 small bg-light rounded border border-dashed border-light-subtle">
+                            No reserved sessions scheduled.
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if user.is_club_admin or user.is_superuser %}
+                    <div class="mt-auto pt-3 border-top" style="border-top-color: rgba(0,0,0,0.05) !important;">
+                        <a href="{% url 'request_booking' %}" class="btn-custom btn-custom-primary w-100 py-2.5 fw-bold text-center border-0">
+                            <i class="bi bi-calendar-plus-fill me-1"></i> Initiate Booking Request
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hall-detail-wrapper {
+        max-width: 1100px;
+        margin: 10px auto;
+    }
+
+    .themed-stage-line {
+        height: 4px;
+        width: 60%;
+        background-color: var(--primary);
+        border-radius: 4px;
+        box-shadow: 0 1px 6px rgba(79, 70, 229, 0.2);
+    }
+
+    .themed-seating-grid {
+        display: grid;
+        gap: 8px;
+        justify-content: center;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    .seat-node {
+        aspect-ratio: 1 / 1;
+        width: 100%;
+        max-width: 28px;
+        min-width: 16px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        transition: var(--transition);
+    }
+
+    .seat-node:hover {
+        background-color: var(--primary);
+        border-color: var(--primary);
+        transform: scale(1.2);
+        box-shadow: 0 0 8px rgba(79, 70, 229, 0.4);
+        cursor: help;
+    }
+
+    .small-xs { font-size: 0.7rem; }
+    .border-dashed { border-style: dashed !important; }
+    
+    .hover-primary {
+        transition: var(--transition);
+    }
+    .hover-primary:hover {
+        color: var(--primary) !important;
+    }
+</style>
+{% endblock %}

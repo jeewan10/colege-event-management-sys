@@ -1,0 +1,13 @@
+Hi {{ user.get_full_name|default:user.username }},
+
+Good news — a spot opened up for the event "{{ event.title }}" and you've been moved from the waitlist to confirmed.
+
+Event details:
+- Starts: {{ event.start_time }}
+- Ends: {{ event.end_time }}
+
+Visit the event page to see more details or to manage your RSVP:
+{{ site_url }}{% url 'event_detail' event.id %}
+
+Thanks,
+Event Management Team

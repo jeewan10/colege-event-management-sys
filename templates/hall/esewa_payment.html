@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-container d-flex justify-content-center align-items-center py-5">
+    <div class="auth-card glass-card p-5" style="max-width: 540px; width: 100%;">
+        <div class="text-center mb-4">
+            <div class="user-icon bg-primary-light text-primary">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+            <h2 class="fw-bold h3 mb-1">Complete Payment with eSewa</h2>
+            <p class="subtitle mb-0">Secure your hall booking request by paying the reservation fee.</p>
+        </div>
+
+        <div class="mb-4 text-center">
+            <p class="mb-1">Booking title:</p>
+            <strong>{{ booking.event_title }}</strong>
+            <p class="mb-1 mt-3">Reservation amount:</p>
+            <strong>NPR {{ booking.booking_fee }}</strong>
+            <p class="small text-muted">Your booking request will remain pending approval after payment.</p>
+        </div>
+
+        <form action="{{ payment_url }}" method="POST" id="esewaCheckoutForm">
+            {% csrf_token %}
+            <input type="hidden" name="amt" value="{{ booking.booking_fee }}" />
+            <input type="hidden" name="pdc" value="0" />
+            <input type="hidden" name="psc" value="0" />
+            <input type="hidden" name="txAmt" value="0" />
+            <input type="hidden" name="tAmt" value="{{ booking.booking_fee }}" />
+            <input type="hidden" name="scd" value="{{ merchant_code }}" />
+            <input type="hidden" name="pid" value="{{ booking.esewa_txn_id }}" />
+            <input type="hidden" name="su" value="{{ return_url }}" />
+            <input type="hidden" name="fu" value="{{ cancel_url }}" />
+
+            <button type="submit" class="btn-custom btn-custom-primary w-100 py-3 border-0">
+                Pay with eSewa
+            </button>
+        </form>
+
+        <div class="text-center mt-4">
+            <a href="{% url 'hall_schedule' %}" class="text-muted small text-decoration-none">Cancel and return to hall schedule</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

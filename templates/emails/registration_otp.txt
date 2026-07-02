@@ -1,0 +1,10 @@
+Hello {{ user.full_name }},
+
+Your 6-digit registration verification code is: {{ otp }}
+
+This code expires at {{ expires_at|date:"F j, Y H:i" }}.
+
+If you did not try to register, please ignore this message.
+
+Thanks,
+Event Management Team

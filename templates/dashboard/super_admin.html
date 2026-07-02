@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Top Stats Row Console Header -->
+<div class="mb-4 border-bottom pb-3">
+    <h2 class="fw-bold text-dark tracking-tight">Super Admin Operations Console</h2>
+    <div class="d-flex gap-3 text-muted small mt-1">
+        <span><i class="bi bi-people-fill text-primary me-1"></i> Platform Users: <strong
+                class="text-dark">{{total_users_count }}</strong></span>
+        <span>|</span>
+        <span><i class="bi bi-building-fill text-success me-1"></i> Configured Venues: <strong
+                class="text-dark">{{all_halls.count }}</strong></span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Main Column - Pipeline Review Area -->
+    <div class="col-lg-8">
+        <div class="card bg-white border-0 p-4 shadow-sm mb-4 rounded-3">
+            <h5 class="fw-bold text-danger mb-4"><i class="bi bi-clock-history me-2"></i>Pending Venue Booking Review
+                Pipeline</h5>
+            <div class="d-flex flex-column gap-3">
+                {% for booking in pending_bookings %}
+                <div class="p-4 border border-light-subtle rounded-3 bg-light">
+                    <div class="row align-items-center g-3">
+                        <div class="col-md-7">
+                            <h6 class="fw-bold text-dark mb-2">{{ booking.event_title }}</h6>
+                            <p class="text-muted mb-1 small">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Venue Requested:
+                                <strong>{{booking.hall.name }}</strong>
+                            </p>
+                            <small class="text-secondary d-block mb-1">
+                                <i class="bi bi-calendar-event me-1"></i>Time: {{booking.start_time|date:"M d, g:i A"}}
+                                - {{ booking.end_time|date:"g:i A" }}
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="bi bi-person me-1"></i>Filed By:
+                                {{booking.club_admin.full_name|default:booking.club_admin.username }}
+                            </small>
+                        </div>
+
+                        <div class="col-md-5">
+                            <form method="POST" action="{% url 'super_admin_dashboard' %}"
+                                class="d-flex flex-column gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                                <input type="text" name="suggestions"
+                                    class="form-control form-control-sm border-secondary-subtle"
+                                    placeholder="Attach logs or notes structural feedback...">
+
+                                <div class="d-flex gap-1 justify-content-md-end">
+                                    <button type="submit" name="action" value="SUGGEST"
+                                        class="btn btn-sm btn-outline-secondary py-1 px-2.5 fw-semibold">
+                                        <i class="bi bi-chat-dots"></i> Note
+                                    </button>
+                                    <button type="submit" name="action" value="DECLINE"
+                                        class="btn btn-sm btn-danger py-1 px-2.5 fw-semibold">
+                                        Decline
+                                    </button>
+                                    <button type="submit" name="action" value="APPROVE"
+                                        class="btn btn-sm btn-success py-1 px-2.5 fw-semibold">
+                                        Accept
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5 text-muted border border-dashed rounded-3 bg-white small">
+                    <i class="bi bi-check-circle-fill text-success d-block fs-2 mb-2"></i>
+                    Review pipeline clear! No pending reservations require verification.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Side Column: Club Registries Quick Link Actions -->
+    <div class="col-lg-4">
+        <div class="card bg-white border-0 p-4 shadow-sm mb-4 rounded-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-journal-text text-muted me-2"></i>System Registry
+                </h5>
+                <a href="{% url 'club_create' %}" 
+                    class="btn btn-xs btn-outline-dark fw-bold py-1 px-2 rounded-2 small">
+                    <i class="bi bi-plus-lg"></i> Create
+                </a>
+            </div>
+
+            <div class="d-flex flex-column gap-2 overflow-y-auto" style="max-height: 450px;">
+                {% for club in all_clubs %}
+                <div
+                    class="p-2.5 border border-light-subtle rounded-3 bg-light d-flex justify-content-between align-items-center small shadow-xs">
+                    <span class="fw-semibold text-dark text-truncate style-name-box">{{club.name}}</span>
+                    <a href="{% url 'club_update' club.id %}"
+                        class="text-primary text-decoration-none fw-semibold flex-shrink-0 ms-2">
+                        Update <i class="bi bi-arrow-right small"></i>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-3 small">No registered club entities found.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card bg-white border-0 p-4 shadow-sm mb-4 rounded-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-journal-text text-muted me-2"></i>Users({{total_users_count}})
+                </h5>
+                <a href="#" 
+                    class="btn btn-xs btn-outline-dark fw-bold py-1 px-2 rounded-2 small">
+                    View all
+                </a>
+            </div>
+
+            <div class="d-flex flex-column gap-2 overflow-y-auto" style="max-height: 450px;">
+                {% for user in users %}
+                <div
+                    class="p-2.5 border border-light-subtle rounded-3 bg-light d-flex justify-content-between align-items-center small shadow-xs">
+                    <span class="fw-semibold text-dark text-truncate style-name-box">{{user.full_name}}</span>
+                    <span 
+                        class="text-primary text-decoration-none fw-semibold flex-shrink-0 ms-2">
+                        {{user.date_joined}} 
+            </span>
+                   
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-3 small">No registered club entities found.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .shadow-xs {
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .style-name-box {
+        max-width: 70%;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+
+    .btn-xs {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+</style>
+{% endblock %}

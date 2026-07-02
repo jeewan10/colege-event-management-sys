@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load tz %}
+
+{% block content %}
+<div class="club-detail-wrapper">
+
+    <!-- Club Header Card -->
+    <div class="club-header-card glass-card p-5 mb-5 position-relative">
+        <div class="card-accent accent-green"></div>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-4">
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-2">
+                   <div class="mb-3 mx-auto d-flex align-items-center justify-content-center bg-white rounded-circle shadow-xs"
+                    style="width: 90px; height: 90px;">
+                    {% if club.logo %}
+                    <img src="{{ club.logo.url }}" alt="{{ club.name }} branding"
+                        class="rounded-circle object-fit-cover w-100 h-100">
+                    {% else %}
+                    <!-- <i class="bi bi-shield-shaded text-primary fs-1"></i> -->
+                     <img src="{% static 'img/khec_logo.png' %}" alt="{{ club.name }} branding"
+                        class="rounded-circle object-fit-cover w-100 h-100">
+                    {% endif %}
+                </div>
+                    <h1 class="fw-bold mb-0 text-dark">{{ club.name }}</h1>
+                </div>
+                <p class="text-muted mb-0">
+                    <i class="bi bi-shield-shaded me-1"></i> Organized & Led by:
+                    <strong class="text-dark">
+                        {% if club.admin %}
+                        {{ club.admin.full_name|default:club.admin.username }}
+                        {% else %}
+                        <span class="text-danger italic">Unassigned (Needs Manager)</span>
+                        {% endif %}
+                    </strong>
+                </p>
+            </div>
+
+            {% if user.is_authenticated and not user.is_club_admin and not user.is_superuser %}
+            <form action="{% url 'club_join_toggle' club.id %}" method="post" class="m-0">
+                {% csrf_token %}
+                {% if is_member %}
+                <button type="submit" class="btn-custom btn-custom-danger border-0">
+                    <i class="bi bi-box-arrow-left"></i> Leave Club Portal
+                </button>
+                {% else %}
+                <button type="submit" class="btn-custom btn-custom-secondary border-0">
+                    <i class="bi bi-person-plus-fill"></i> Join Club Portal
+                </button>
+                {% endif %}
+            </form>
+            {% endif %}
+        </div>
+
+        <hr class="my-4" style="opacity: 0.1;">
+        <h5 class="fw-bold text-dark mb-2">About Our Community</h5>
+        <p class="text-secondary mb-0 leading-relaxed">{{ club.description }}</p>
+    </div>
+
+    <!-- Conditional View: Club Admin / Superuser Tools -->
+    {% if user.is_superuser %}
+    <div class="admin-panel-card mb-5 p-4 border border-warning-subtle rounded-3" style="background: #fffdf5;">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="fs-4">🛠️</span>
+            <div>
+                <h3 class="fw-bold h5 text-warning-emphasis mb-0">Club Administrator Control Panel</h3>
+                <p class="text-muted small mb-0">Portal logistics dashboard active. Broadcast upcoming events or assign
+                    club attributes.</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'event_create' %}" class="btn-custom btn-custom-primary btn-sm py-2">
+                <i class="bi bi-calendar-plus-fill"></i> Create & Publish Event
+            </a>
+            {% if user.is_superuser %}
+            <a href="{% url 'club_assign_admin' club.id %}" class="btn-custom btn-custom-outline btn-sm py-2">
+                <i class="bi bi-person-check-fill"></i> Assign Club Manager
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Grid Layout for Club Events & Announcements -->
+    <div class="row g-4">
+        <!-- Events Section -->
+        <div class="col-lg-8">
+            <h3 class="fw-bold text-dark mb-4 d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-check-fill text-primary"></i> Scheduled Club Events
+            </h3>
+
+            {% for event in events%}
+            <div class="event-card-detail glass-card p-4 mb-3 position-relative">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h4 class="fw-bold h5 text-dark mb-0">{{ event.title }}</h4>
+                            {% if event.status == "upcoming" %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                <i class="bi bi-clock me-1"></i> Upcoming
+                            </span>
+
+                            {% elif event.status == "ongoing" %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                <i class="bi bi-broadcast me-1"></i> Ongoing
+                            </span>
+
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                <i class="bi bi-check2-circle me-1"></i> Completed
+                            </span>
+                            {% endif %}
+                </div>
+                <p class="text-muted small mb-3">
+                    <i class="bi bi-calendar3 text-primary me-1"></i> {{ event.start_time|date:"F j, Y, g:i a" }}
+                    {% if event.venue %}
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-building-fill text-primary me-1"></i> {{ event.venue.name }}
+                    {% endif %}
+                </p>
+                <p class="text-secondary small-text mb-0 leading-relaxed">{{ event.description }}</p>
+            </div>
+            {% empty %}
+            <div class="text-center py-5 glass-card">
+                <div class="display-1 text-muted mb-2"><i class="bi bi-calendar-x"></i></div>
+                <h5 class="text-muted">No upcoming events scheduled.</h5>
+                <p class="text-muted small mb-0">Stay tuned for hackathons and tech talks from this community.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Sidebar Statistics Section -->
+        <div class="col-lg-4">
+            <h3 class="fw-bold text-dark mb-4 d-flex align-items-center gap-2">
+                <i class="bi bi-graph-up-arrow text-primary"></i> Portal Statistics
+            </h3>
+
+            <div class="glass-card p-4">
+                <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-light">
+                    <span class="small text-muted fw-medium"><i class="bi bi-people-fill me-1"></i> Active
+                        Members</span>
+                    <strong class="text-dark">{{ club.members.count }} Students</strong>
+                </div>
+                <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-light">
+                    <span class="small text-muted fw-medium"><i class="bi bi-calendar3-event me-1"></i> Total
+                        Events</span>
+                    <strong class="text-dark">{{ club.events.count }} Published</strong>
+                </div>
+                <div class="d-flex align-items-center justify-content-between py-2">
+                    <span class="small text-muted fw-medium"><i class="bi bi-activity me-1"></i> Club Status</span>
+                    <span class="badge bg-secondary-light text-secondary px-2.5 py-1 rounded-pill fw-bold">Active
+                        Portal</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .club-detail-wrapper {
+        max-width: 1000px;
+        margin: 10px auto;
+    }
+
+    .club-header-card {
+        background: rgba(255, 255, 255, 0.8) !important;
+        border: 1px solid rgba(255, 255, 255, 0.6) !important;
+        border-radius: var(--radius-lg) !important;
+        overflow: hidden;
+    }
+
+    .card-accent {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+    }
+
+    .accent-green {
+        background: var(--secondary);
+    }
+
+    .event-card-detail {
+        background: rgba(255, 255, 255, 0.75) !important;
+        border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        border-radius: var(--radius-md) !important;
+    }
+
+    .leading-relaxed {
+        line-height: 1.6;
+    }
+
+    .small-text {
+        font-size: 0.88rem;
+    }
+</style>
+{% endblock %}

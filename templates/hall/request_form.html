@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-wrapper">
+    <div class="glass-card p-5" style="max-width: 650px; margin: 20px auto; border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.6);">
+        <div class="text-center mb-4">
+            <div class="form-icon-header mb-3">
+                <i class="bi bi-calendar2-plus text-primary"></i>
+            </div>
+            <h2 class="fw-bold h3 text-dark mb-1">Request Venue Reservation</h2>
+            <p class="text-muted small mb-0">Requests are routed automatically to college authorities for layout audit and approval.</p>
+        </div>
+        
+        <form method="POST" class="custom-form">
+            {% csrf_token %}
+            
+            <div class="form-group mb-4">
+                <label class="form-label">Event Designation / Title</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-type input-icon"></i>
+                    <input type="text" name="title" required placeholder="e.g., Annual Tech Summit" class="custom-input">
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Target Venue</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-building-fill input-icon"></i>
+                            <select name="hall" required class="custom-input form-select" style="padding-left: 42px; -webkit-appearance: none; appearance: none;">
+                                <option value="" disabled selected>Choose a Venue</option>
+                                {% for hall in halls %}
+                                    <option value="{{ hall.id }}">{{ hall.name }} ({{ hall.capacity }} Seats)</option>
+                                {% endfor %}
+                            </select>
+                            <i class="bi bi-chevron-down position-absolute" style="right: 14px; pointer-events: none; color: var(--text-muted);"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Event Nature / Category</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-tags-fill input-icon"></i>
+                            <input type="text" name="event_type" required placeholder="e.g., Seminar / Hackathon" class="custom-input">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Expected Roster Attendance</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-people-fill input-icon"></i>
+                            <input type="number" name="participants" min="1" required placeholder="e.g., 150" class="custom-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="text-end w-100 small text-muted">
+                        Booking fee: <strong>NPR 500.00</strong><br />
+                        Paid securely through eSewa before approval.
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Start Time</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-clock-fill input-icon"></i>
+                            <input type="datetime-local" name="start_time" required class="custom-input" style="padding-left: 42px;">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">End Time</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-clock-fill input-icon"></i>
+                            <input type="datetime-local" name="end_time" required class="custom-input" style="padding-left: 42px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mb-4">
+                <label class="form-label">Equipment Requirements & Agenda</label>
+                <div class="input-group-custom align-items-start">
+                    <i class="bi bi-file-text-fill input-icon mt-3"></i>
+                    <textarea name="description" rows="3" required placeholder="Provide event agenda or sound/projector requirements..." class="custom-input" style="padding-left: 42px;"></textarea>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 pt-3 border-top" style="border-top-color: rgba(0,0,0,0.05) !important;">
+                <a href="{% url 'hall_schedule' %}" class="btn-custom btn-custom-outline">Cancel</a>
+                <button type="submit" class="btn-custom btn-custom-primary border-0">Submit Reservation Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .form-wrapper {
+        min-height: 75vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .form-icon-header {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 64px;
+        height: 64px;
+        background: var(--primary-light);
+        border: 1px solid var(--primary-border);
+        color: var(--primary);
+        border-radius: 50%;
+        font-size: 1.8rem;
+    }
+
+    .form-group {
+        text-align: left;
+    }
+
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    /* Input Styling */
+    .input-group-custom {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    
+    .input-icon {
+        position: absolute;
+        left: 14px;
+        color: var(--text-muted);
+        font-size: 1rem;
+        pointer-events: none;
+        transition: var(--transition);
+        z-index: 10;
+    }
+    
+    .custom-input { 
+        width: 100%; 
+        padding: 12px 14px 12px 42px; 
+        border: 1px solid var(--border-color); 
+        border-radius: var(--radius-sm); 
+        box-sizing: border-box; 
+        font-size: 0.95rem;
+        background: rgba(255, 255, 255, 0.8);
+        transition: var(--transition);
+    }
+    
+    .custom-input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+        outline: none;
+        background: var(--white);
+    }
+
+    .custom-input:focus + .input-icon {
+        color: var(--primary);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,13 @@
+<html>
+  <body style="font-family: Arial, sans-serif; color: #111;">
+    <div style="max-width: 600px; margin: 0 auto; padding: 16px;">
+      <h2 style="color: #1d4ed8;">Verify Your Event Portal Registration</h2>
+      <p>Hi {{ user.full_name }},</p>
+      <p>Your 6-digit verification code is:</p>
+      <p style="font-size: 1.6rem; font-weight: 700; letter-spacing: 0.1em;">{{ otp }}</p>
+      <p>This code expires at <strong>{{ expires_at|date:"F j, Y H:i" }}</strong>.</p>
+      <p>If you did not request this code, you can safely ignore this message.</p>
+      <p>Thank you,<br/>Event Management Team</p>
+    </div>
+  </body>
+</html>
